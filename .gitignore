@@ -1,0 +1,48 @@
+# Dependensi dan artefak build
+node_modules/
+.test-build/
+dist/
+build/
+*.log
+!mobile/build-all-abis.log
+*.apk
+*.aab
+*.db
+*.sqlite
+*.sqlite3
+hvm.db
+
+# Cache dan output lokal
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+pytest_output.txt
+__pycache__/
+*.py[cod]
+
+# Python virtual environment
+.venv/
+venv/
+
+# Konfigurasi rahasia (template tetap di-commit)
+.env
+.env.*
+!.env.example
+
+# Android generated project & artefak lokal
+# Dibuat ulang oleh `npx expo prebuild`; jangan commit path SDK mesin lokal.
+mobile/android/
+mobile/.expo/
+mobile/.export-check/
+mobile/android/local.properties
+
+# Skrip scratch/debug lokal (berisi path mesin pribadi)
+debug_*.py
+fix*.py
+verify.py
+
+# Dependensi MediaPipe sengaja ikut di-commit agar frontend dapat disajikan
+# tanpa langkah build. Hapus baris ini bila kebijakan repo melarang binary.
+!frontend/vendor/

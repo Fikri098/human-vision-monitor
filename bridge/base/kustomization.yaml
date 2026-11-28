@@ -1,0 +1,19 @@
+#! kustomization.yaml
+# Generated code, do not edit
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+    - 0-blueprinthumanvisionmonitor-namespace.yaml
+    - backend-backend-data-persistentVolumeClaim.yaml
+    - backend-deployment.yaml
+    - backend-expose.yaml
+    - backend-service.yaml
+    - db-deployment.yaml
+    - db-expose.yaml
+    - db-pgdata-persistentVolumeClaim.yaml
+    - db-service.yaml
+    - default-network-policy.yaml
+    - redis-deployment.yaml
+    - redis-expose.yaml
+    - redis-redisdata-persistentVolumeClaim.yaml
+    - redis-service.yaml

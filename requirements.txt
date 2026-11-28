@@ -1,0 +1,26 @@
+fastapi==0.141.1
+uvicorn[standard]==0.54.0
+pydantic==2.13.5
+pyjwt==2.15.0
+python-dotenv==1.2.3
+
+# Database dan migrasi
+SQLAlchemy==2.1.1
+alembic==1.20.0
+
+# Autentikasi
+bcrypt==5.0.0
+
+# Validasi field EmailStr pada Pydantic
+email-validator==2.3.0
+
+# Rate limiting lintas instance (opsional saat REDIS_URL tidak diset)
+redis>=5.0.0
+
+# HTTP Client & Testing
+httpx>=0.27.0
+
+# Ekspor laporan PDF
+reportlab>=4.0.0
+pytest>=8.0.0
+pytest-asyncio>=0.23.0

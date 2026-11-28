@@ -1,0 +1,364 @@
+openapi: 3.0.3
+info:
+  title: HumanVisionMonitor API
+  version: v1.0.0
+  description: API untuk sistem pemantauan vision manusia (deteksi mata, heading, ekspresi). Mengikuti standar dari blueprint BLUEPRINT.
+servers:
+  - url: http://localhost:8000
+    description: Development server
+paths:
+  # --- Auth ---
+  /api/v1/auth/register:
+    post:
+      summary: Daftar pengguna baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - email
+                - password
+              properties:
+                username:
+                  type: string
+                  minLength: 3
+                  maxLength: 50
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '201':
+          description: Akun berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: created
+        '409':
+          description: Conflict – username atau email sudah terdaftar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    example: CONFLICT
+  /api/v1/auth/login:
+    post:
+      summary: Login dan dapatkan token akses (via HttpOnly cookie)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - identifier
+                - password
+              properties:
+                identifier:
+                  type: string
+                  description: username atau email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login sukses; token disetel di cookie HttpOnly
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+        '401':
+          description: Kredensial salah
+  /api/v1/auth/refresh:
+    post:
+      summary: Refresh access token menggunakan refresh token di cookie
+      responses:
+        '200':
+          description: Token baru diterima via Set-Cookie
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: refreshed
+  /api/v1/auth/logout:
+    post:
+      summary: Logout (hapus cookie token)
+      responses:
+        '200':
+          description: Berhasil logout
+
+  /api/v1/auth/status:
+    get:
+      summary: Periksa status autentikasi sesi
+      responses:
+        '200':
+          description: Status autentikasi dan username jika sudah login
+
+  # --- Users (admin out of scope v1) ---
+  /api/v1/users/me:
+    get:
+      summary: Ambil profil pengguna saat ini
+      responses:
+        '200':
+          description: Data pengguna
+  /api/v1/auth/me:
+    get:
+      summary: Ambil profil pengguna saat ini (alias)
+      responses:
+        '200':
+          description: Data pengguna
+
+  # --- Settings (BAB VI 6.3) ---
+  /api/v1/settings:
+    get:
+      summary: Ambil pengaturan sistem
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Pengaturan sistem
+    put:
+      summary: Perbarui pengaturan sistem
+      security:
+        - CookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Pengaturan berhasil diperbarui
+
+  # --- Reports (BAB VI 6.1 & 6.2) ---
+  /api/v1/report/summary:
+    get:
+      summary: Ringkasan metrik statistik sesi monitoring
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: session_id
+          in: query
+          schema:
+            type: integer
+        - name: start_date
+          in: query
+          schema:
+            type: string
+        - name: end_date
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ringkasan analitik
+
+  /api/v1/report/export:
+    get:
+      summary: Ekspor laporan monitoring
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: session_id
+          in: query
+          schema:
+            type: integer
+        - name: format
+          in: query
+          schema:
+            type: string
+            default: json
+      responses:
+        '200':
+          description: Data ekspor laporan
+
+  # --- Sessions ---
+  /api/v1/sessions:
+    post:
+      summary: Mulai sesi monitoring baru
+      security:
+        - CookieAuth: []   # rely on JWT in HttpOnly cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - description
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+    get:
+      summary: Daftar sesi user
+      responses:
+        '200':
+          description: Daftar sesi
+  /api/v1/sessions/{session_id}:
+    get:
+      summary: Detail sesi beserta hasil deteksi
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: integer
+    delete:
+      summary: Akhiri sesi (hapus hasil deteksi sesuai FK CASCADE)
+      security:
+        - CookieAuth: []
+      responses:
+        '204':
+          description: Sesi dihapus
+
+  # --- Detection Results ---
+  /api/v1/detection-results:
+    post:
+      summary: Kirim hasil deteksi frame (dengan seq)
+      security:
+        - CookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - session_id
+                - frame_seq
+                - eye_state
+                - head_pose
+              properties:
+                session_id:
+                  type: integer
+                frame_seq:
+                  type: integer
+                eye_state:
+                  type: string
+                  enum: [open, closed, squint]
+                head_pose:
+                  type: object
+                  properties:
+                    yaw:
+                      type: number
+                    pitch:
+                      type: number
+                    roll:
+                      type: number
+    get:
+      summary: Daftar hasil deteksi untuk sesi
+      parameters:
+        - name: session_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Daftar deteksi
+
+  # --- WS ---
+  /ws/status:
+    get:
+      summary: Status WebSocket (heartbeat, camera status)
+      responses:
+        '200':
+          description: Status JSON
+
+  # --- Health ---
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+components:
+  securitySchemes:
+    CookieAuth:
+      type: http
+      scheme: cookie
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [status, code, message, timestamp]
+      properties:
+        status:
+          type: string
+          example: error
+        code:
+          type: string
+          example: AUTH_001
+        message:
+          type: string
+          example: "Authentication required"
+        details:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+      required:
+        - code
+        - message
+    RateLimitError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+      properties:
+        code:
+          type: string
+          example: RATE_001
+    SessionConflictError:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+      properties:
+        code:
+          type: string
+          example: MON_003
+security:
+  - CookieAuth: []
+
+tags:
+  - name: Auth
+    description: Endpoint autentikasi
+  - name: Sessions
+    description: Manajemen sesi monitoring
+  - name: Detection
+    description: Hasil deteksi vision
+  - name: WebSocket
+    description: Komunikasi real‑time
+  - name: Health
+    description: Cek kesehatan layanan

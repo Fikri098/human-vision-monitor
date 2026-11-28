@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — HumanVisionMonitor</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0f172a; --panel: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --accent: #22d3ee; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 20% 0%, #164e63 0, var(--bg) 45%); color: var(--text); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    h1 { font-size: 1.25rem; margin: 0; }
+    h2 { font-size: 1rem; margin: 0 0 12px; color: var(--accent); }
+    a, button { font: inherit; cursor: pointer; }
+    a { color: var(--accent); text-decoration: none; }
+    .card { background: rgba(30, 41, 59, .85); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 18px; backdrop-filter: blur(8px); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
+    input[type=text], input[type=email], input[type=password] { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--border); background: #0b1220; color: var(--text); }
+    input:focus { outline: none; border-color: var(--accent); }
+    button { padding: 9px 14px; border-radius: 9px; border: 1px solid transparent; background: #0891b2; color: #fff; font-weight: 600; }
+    button:hover { background: #06b6d4; }
+    button.secondary { background: #334155; }
+    button.danger { background: rgba(225, 29, 72, .18); border-color: rgba(225, 29, 72, .45); color: #fda4af; }
+    button.small { padding: 5px 9px; font-size: .75rem; }
+    .checkbox { display: flex; align-items: center; gap: 8px; padding-top: 22px; }
+    .checkbox label { margin: 0; text-transform: none; letter-spacing: 0; color: var(--text); font-size: .85rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-size: .72rem; text-transform: uppercase; }
+    td.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .72rem; border: 1px solid var(--border); }
+    .badge.ok { color: #6ee7b7; border-color: rgba(16, 185, 129, .45); }
+    .badge.off { color: #fca5a5; border-color: rgba(225, 29, 72, .45); }
+    .badge.admin { color: var(--accent); border-color: rgba(34, 211, 238, .45); }
+    #admin-error { margin-top: 12px; color: #fda4af; font-size: .8rem; }
+    #admin-gate { text-align: center; padding: 48px 20px; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>HumanVisionMonitor — Manajemen Pengguna</h1>
+      <div>
+        <a href="/">← Dashboard</a>
+        <button type="button" class="secondary small" id="btn-keluar" hidden>Keluar</button>
+      </div>
+    </header>
+
+    <div id="admin-gate" class="card">Memeriksa sesi...</div>
+
+    <div id="admin-panel" hidden>
+      <section class="card">
+        <h2>Tambah Pengguna</h2>
+        <form id="form-tambah">
+          <div class="grid">
+            <div><label for="inp-username">Username</label><input id="inp-username" type="text" required minlength="3" maxlength="50" autocomplete="username"></div>
+            <div><label for="inp-email">Email</label><input id="inp-email" type="email" required autocomplete="email"></div>
+            <div><label for="inp-password">Password</label><input id="inp-password" type="password" required minlength="8" autocomplete="new-password"></div>
+            <div class="checkbox"><input id="inp-admin" type="checkbox"><label for="inp-admin">Berikan hak admin</label></div>
+          </div>
+          <div style="margin-top:12px"><button type="submit">Tambah Pengguna</button></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Daftar Pengguna</h2>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Username</th><th>Email</th><th>Status</th><th>Peran</th><th>Aksi</th></tr></thead>
+            <tbody id="daftar-pengguna"></tbody>
+          </table>
+        </div>
+        <div id="admin-error" role="alert" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+  <script src="/frontend/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+version: "3.8"
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: hvm_redis
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  db:
+    image: postgres:15-alpine
+    container_name: hvm_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hvm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hvm_password}
+      POSTGRES_DB: ${POSTGRES_DB:-hvm_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hvm_user} -d ${POSTGRES_DB:-hvm_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hvm_backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hvm_user}:${POSTGRES_PASSWORD:-hvm_password}@db:5432/${POSTGRES_DB:-hvm_db}
+      SECRET_KEY: ${SECRET_KEY:-super-secret-development-key-32bytes-min}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Kosong secara default: aktifkan HANYA bila backend berada di belakang
+      # reverse proxy terpercaya, kalau tidak klien bisa memalsukan IP limit.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_MINUTES: ${REFRESH_TOKEN_EXPIRE_MINUTES:-1440}
+      MONITORING_SESSION_TIMEOUT_MINUTES: 30
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      CLEANUP_INTERVAL_SECONDS: ${CLEANUP_INTERVAL_SECONDS:-86400}
+      RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - backend_data:/app/data
+
+volumes:
+  pgdata:
+  redisdata:
+  backend_data:

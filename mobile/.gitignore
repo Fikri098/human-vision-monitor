@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+dist/
+npm-debug.log*
+*.log
+.env
+.env.local
+android/
+ios/
+.test-build/
+.export-check/
+*.jks
+*.keystore

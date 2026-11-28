@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+hvm.db
+hvm.db-journal
+data/
+.pytest_cache/
+.test-build/
+frontend/dist/
+node_modules/
+.DS_Store

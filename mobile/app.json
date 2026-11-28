@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "HumanVisionMonitor",
+    "slug": "human-vision-monitor",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.blueprint.humanvisionmonitor",
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/withLongPathNinja.js",
+      "./plugins/withSdkAapt2.js"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,0 +1,236 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  Vibration,
+  View,
+} from "react-native";
+import {
+  Camera,
+  useCameraPermission,
+  useFrameOutput,
+} from "react-native-vision-camera";
+import { useFaceDetector } from "react-native-vision-camera-face-detector";
+import { runOnJS } from "react-native-worklets";
+
+import { AlarmOverlay } from "../../src/components/AlarmOverlay";
+import { ErrorBanner } from "../../src/components/ErrorBanner";
+import { GlassCard } from "../../src/components/GlassCard";
+import { MetricCard } from "../../src/components/MetricCard";
+import { PrimaryButton } from "../../src/components/PrimaryButton";
+import { StatusPill } from "../../src/components/StatusPill";
+import { TARGET_SAMPLE_MS } from "../../src/config";
+import { useMonitoringSession } from "../../src/hooks/useMonitoringSession";
+import { useReducedMotion } from "../../src/hooks/useReducedMotion";
+import { colors, levelColor, space } from "../../src/theme";
+import type { AlertLevel } from "../../src/types";
+import type { FrameInput } from "../../src/vision/engine";
+
+interface SampelKamera {
+  left?: number;
+  right?: number;
+  faceDetected?: boolean;
+  yaw?: number;
+  pitch?: number;
+  roll?: number;
+  smilingProbability?: number;
+}
+
+interface WajahMLKit {
+  leftEyeOpenProbability?: number;
+  rightEyeOpenProbability?: number;
+  smilingProbability?: number;
+  yawAngle: number;
+  pitchAngle: number;
+  rollAngle: number;
+}
+
+const LABEL_LEVEL: Record<AlertLevel, string> = {
+  NONE: "NORMAL",
+  WARN: "PERINGATAN",
+  ALARM: "ALARM",
+};
+
+export default function MonitorScreen() {
+  const { hasPermission, canRequestPermission, requestPermission } =
+    useCameraPermission();
+  const sesi = useMonitoringSession();
+  const reducedMotion = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const duaKolom = width >= 600;
+  // Status ALARM dipertahankan sampai diakui, walau detector sudah turun.
+  const statusTampil: AlertLevel = sesi.alarmAktif ? "ALARM" : sesi.level;
+  const sampelTerakhir = useRef(0);
+
+  const detektor = useFaceDetector({
+    performanceMode: "fast",
+    runClassifications: true,
+    runLandmarks: false,
+    runContours: false,
+    trackingEnabled: false,
+  });
+
+  const terimaSampel = useCallback(
+    (sampel: SampelKamera) => {
+      const sekarang = Date.now();
+      if (sekarang - sampelTerakhir.current < TARGET_SAMPLE_MS) return;
+      sampelTerakhir.current = sekarang;
+      const input: FrameInput = {
+        ...sampel,
+        t: sekarang,
+        capturedAt: new Date(sekarang).toISOString(),
+      };
+      sesi.onFrame(input);
+    },
+    [sesi.onFrame],
+  );
+
+  const jalankanDiJS = useMemo(() => runOnJS(terimaSampel), [terimaSampel]);
+
+  const frameOutput = useFrameOutput({
+    onFrame(frame) {
+      "worklet";
+      try {
+        const hasil = detektor.detectFaces(frame) as unknown;
+        const daftar = Array.isArray(hasil)
+          ? hasil
+          : ((hasil as { faces?: unknown[] } | null)?.faces ?? []);
+        const wajah = daftar[0] as WajahMLKit | undefined;
+        if (wajah) {
+          jalankanDiJS({
+            left: wajah.leftEyeOpenProbability ?? -1,
+            right: wajah.rightEyeOpenProbability ?? -1,
+            yaw: wajah.yawAngle,
+            pitch: wajah.pitchAngle,
+            roll: wajah.rollAngle,
+            smilingProbability: wajah.smilingProbability ?? -1,
+            faceDetected: true,
+          });
+        } else {
+          jalankanDiJS({ faceDetected: false });
+        }
+      } finally {
+        frame.dispose();
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (!sesi.alarmAktif) return;
+    Vibration.vibrate([0, 600, 300, 600], true);
+    return () => Vibration.cancel();
+  }, [sesi.alarmAktif]);
+
+  useEffect(() => {
+    if (hasPermission) return;
+    if (canRequestPermission) void requestPermission();
+  }, [hasPermission, canRequestPermission, requestPermission]);
+
+  return (
+    <View style={styles.latar}>
+      <View style={styles.kamera}>
+        {hasPermission && (
+          <Camera
+            device="front"
+            isActive={sesi.fase === "aktif"}
+            outputs={[frameOutput]}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <View style={styles.overlayAtas}>
+          <StatusPill
+            level={statusTampil}
+            label={LABEL_LEVEL[statusTampil]}
+          />
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.konten}>
+        <ErrorBanner pesan={sesi.error} />
+
+        {!hasPermission && (
+          <GlassCard>
+            <Text style={styles.teks}>
+              {canRequestPermission
+                ? "Izin kamera diperlukan untuk mendeteksi kantuk."
+                : "Izin kamera ditolak. Aktifkan melalui Pengaturan Android."}
+            </Text>
+            {canRequestPermission && (
+              <PrimaryButton
+                label="Izinkan kamera"
+                onPress={() => void requestPermission()}
+                style={styles.tombol}
+              />
+            )}
+          </GlassCard>
+        )}
+
+        <View style={styles.barisTombol}>
+          {sesi.fase === "aktif" ? (
+            <PrimaryButton
+              label="Hentikan sesi"
+              onPress={() => void sesi.berhenti()}
+              variant="ghost"
+              style={styles.tombol}
+            />
+          ) : (
+            <PrimaryButton
+              label="Mulai monitoring"
+              onPress={() => void sesi.mulai()}
+              disabled={!hasPermission || sesi.fase === "menyiapkan"}
+              loading={sesi.fase === "menyiapkan"}
+              style={styles.tombol}
+            />
+          )}
+        </View>
+
+        <View style={[styles.grid, duaKolom && styles.gridDua]}>
+          <MetricCard
+            label="PERCLOS (30 dtk)"
+            value={`${Math.round(sesi.perclos * 100)}%`}
+            warna={levelColor(statusTampil)}
+          />
+          <MetricCard
+            label="Mata tertutup"
+            value={`${(sesi.closedMs / 1000).toFixed(1)} dtk`}
+          />
+          <MetricCard label="Frame terkirim" value={String(sesi.totalDikirim)} />
+          <MetricCard label="Menunggu kirim" value={String(sesi.antreanTertunda)} />
+        </View>
+
+        <GlassCard>
+          <Text style={styles.judulCard}>Privasi by design</Text>
+          <Text style={styles.teks}>
+            Hanya metrik turunan (status mata, sudut kepala, waktu) yang dikirim
+            ke server. Kamera tidak merekam atau menyimpan gambar/video.
+          </Text>
+          <Text style={styles.teksKecil}>
+            Sesi: {sesi.sessionId ?? "-"} · Sampling: {TARGET_SAMPLE_MS} ms
+          </Text>
+        </GlassCard>
+      </ScrollView>
+
+      <AlarmOverlay
+        visible={sesi.alarmAktif}
+        onAcknowledge={() => void sesi.akui()}
+        animation={reducedMotion ? "none" : "fade"}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  latar: { backgroundColor: colors.background, flex: 1 },
+  kamera: { backgroundColor: "#0B1020", height: 260, justifyContent: "flex-start" },
+  overlayAtas: { padding: space.md },
+  konten: { padding: space.md },
+  barisTombol: { flexDirection: "row", marginBottom: space.md },
+  tombol: { flexGrow: 1 },
+  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4 },
+  gridDua: { justifyContent: "space-between" },
+  judulCard: { color: colors.text, fontSize: 16, fontWeight: "700", marginBottom: space.xs },
+  teks: { color: colors.text, fontSize: 14, lineHeight: 21 },
+  teksKecil: { color: colors.textMuted, fontSize: 12, marginTop: space.sm },
+});

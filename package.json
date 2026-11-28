@@ -1,0 +1,26 @@
+{
+  "name": "blueprint-humanvisionmonitor",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "tsc --outDir .test-build --rootDir . --target ES2022 --module commonjs --lib ES2022,DOM --types node --skipLibCheck tests/vision.test.ts && node --test .test-build/tests/vision.test.js",
+    "test:py": "python tests/test_migrations.py && python tests/test_session_timeout.py && python tests/test_api_suite.py && python tests/test_heartbeat.py && python tests/test_websocket_integration.py",
+    "test:pytest": "pytest tests -q",
+    "typecheck": "tsc --noEmit --project frontend/tsconfig.json",
+    "build:frontend": "tsc -p frontend/tsconfig.json",
+    "vendor:mediapipe": "node scripts/vendor-mediapipe.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.0.1",
+    "@openapitools/openapi-generator-cli": "^2.41.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.3",
+    "typescript": "^7.0.2"
+  }
+}

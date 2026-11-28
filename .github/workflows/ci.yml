@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Type-check frontend
+        run: npm run typecheck
+
+      - name: Test vision algorithms
+        run: npm test
+
+      - name: Build frontend assets
+        run: npm run build:frontend
+
+      # Rule set dipusatkan di sini agar perilaku CI tidak berubah mengikuti
+      # default ruff yang bisa berkembang antar versi.
+      - name: Lint with Ruff
+        run: ruff check api app --select E4,E7,E9,F
+
+      - name: Format check with Black
+        run: black --check api app tests
+
+      - name: Syntax check
+        run: python -m compileall -q api app
+
+      - name: Run tests
+        run: pytest tests -q
+
+      - name: Enforce minimum API coverage
+        run: |
+          coverage run -m pytest tests -q
+          coverage report --include="api/*" --fail-under=45
+
+      - name: Build Docker image
+        run: docker build -t humanvisionmonitor:ci .
+
+      - name: Verify dashboard and vision assets in container
+        run: |
+          CID=$(docker run -d -p 8000:8000 humanvisionmonitor:ci)
+          trap 'docker stop "$CID" >/dev/null' EXIT
+          for i in $(seq 1 20); do
+            curl -sf http://localhost:8000/health >/dev/null && break
+            sleep 1
+          done
+          curl -sf http://localhost:8000/health >/dev/null || exit 1
+          curl -sf http://localhost:8000/ | grep -q 'HumanVisionMonitor' || exit 1
+          curl -sf http://localhost:8000/frontend/dist/vision/pipeline.js | grep -q 'class Pipeline' || exit 1
+          curl -sf http://localhost:8000/vendor/mediapipe/face_landmarker.task -o /dev/null || exit 1

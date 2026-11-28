@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -13,7 +13,7 @@ import {
   useFrameOutput,
 } from "react-native-vision-camera";
 import { useFaceDetector } from "react-native-vision-camera-face-detector";
-import { runOnJS } from "react-native-worklets";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { AlarmOverlay } from "../../src/components/AlarmOverlay";
 import { ErrorBanner } from "../../src/components/ErrorBanner";
@@ -87,9 +87,10 @@ export default function MonitorScreen() {
     [sesi.onFrame],
   );
 
-  const jalankanDiJS = useMemo(() => runOnJS(terimaSampel), [terimaSampel]);
-
   const frameOutput = useFrameOutput({
+    // ML Kit hanya menerima JPEG/YUV_420_888. Format `native` pada emulator
+    // dapat berupa private/RAW sehingga detectFaces melempar IllegalArgumentException.
+    pixelFormat: "yuv",
     onFrame(frame) {
       "worklet";
       try {
@@ -99,7 +100,7 @@ export default function MonitorScreen() {
           : ((hasil as { faces?: unknown[] } | null)?.faces ?? []);
         const wajah = daftar[0] as WajahMLKit | undefined;
         if (wajah) {
-          jalankanDiJS({
+          scheduleOnRN(terimaSampel, {
             left: wajah.leftEyeOpenProbability ?? -1,
             right: wajah.rightEyeOpenProbability ?? -1,
             yaw: wajah.yawAngle,
@@ -109,7 +110,7 @@ export default function MonitorScreen() {
             faceDetected: true,
           });
         } else {
-          jalankanDiJS({ faceDetected: false });
+          scheduleOnRN(terimaSampel, { faceDetected: false });
         }
       } finally {
         frame.dispose();

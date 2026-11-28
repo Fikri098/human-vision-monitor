@@ -36,6 +36,24 @@ def upgrade():
         )
         """)
 
+    if op.get_bind().dialect.name != "sqlite":
+        with op.batch_alter_table("detection_results") as batch:
+            batch.create_unique_constraint(
+                "uq_detection_session_seq", ["session_id", "frame_seq"]
+            )
+        op.drop_constraint(
+            "fk_sessions_owner_id_users", "sessions", type_="foreignkey"
+        )
+        op.create_foreign_key(
+            "fk_sessions_owner_id_users",
+            "sessions",
+            "users",
+            ["owner_id"],
+            ["id"],
+            ondelete="RESTRICT",
+        )
+        return
+
     with op.batch_alter_table("detection_results") as batch:
         batch.create_unique_constraint(
             "uq_detection_session_seq", ["session_id", "frame_seq"]
@@ -68,6 +86,23 @@ def upgrade():
 
 
 def downgrade():
+    if op.get_bind().dialect.name != "sqlite":
+        op.drop_constraint(
+            "uq_detection_session_seq", "detection_results", type_="unique"
+        )
+        op.drop_constraint(
+            "fk_sessions_owner_id_users", "sessions", type_="foreignkey"
+        )
+        op.create_foreign_key(
+            "fk_sessions_owner_id_users",
+            "sessions",
+            "users",
+            ["owner_id"],
+            ["id"],
+            ondelete="CASCADE",
+        )
+        return
+
     op.execute("PRAGMA foreign_keys=OFF")
     op.execute("""
         CREATE TABLE sessions_new (

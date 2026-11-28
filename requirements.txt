@@ -7,6 +7,8 @@ python-dotenv==1.2.3
 # Database dan migrasi
 SQLAlchemy==2.1.1
 alembic==1.20.0
+# SQLAlchemy 2.1 memakai psycopg 3 untuk URL postgresql://
+psycopg[binary]==3.2.13
 
 # Autentikasi
 bcrypt==5.0.0

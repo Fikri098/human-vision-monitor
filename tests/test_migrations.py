@@ -174,10 +174,80 @@ def test_downgrade_mengembalikan_skema() -> None:
             conn.close()
 
 
+def test_skema_drowsiness_events_sesuai_model() -> None:
+    """Head migrasi harus menghasilkan kolom dan default yang dipakai ORM."""
+    with tempfile.TemporaryDirectory() as tmp:
+        db = Path(tmp) / "test.db"
+        jalankan_alembic(db, "upgrade", "head")
+
+        conn = sqlite3.connect(db)
+        try:
+            kolom = {
+                baris[1]: baris
+                for baris in conn.execute("PRAGMA table_info(drowsiness_events)")
+            }
+            for nama in ("ear", "ear_min", "yaw", "pitch"):
+                assert nama in kolom, f"kolom {nama} hilang dari drowsiness_events"
+
+            started = kolom["started_at"]
+            assert started[3] == 1, "started_at harus NOT NULL"
+            assert started[4], "started_at harus punya server_default"
+
+            conn.execute(
+                "INSERT INTO users (username, email, hashed_password) "
+                "VALUES ('u2', 'u2@example.com', 'hash')"
+            )
+            conn.execute("INSERT INTO sessions (owner_id) VALUES (1)")
+            conn.execute(
+                "INSERT INTO drowsiness_events (session_id, event_type, level) "
+                "VALUES (1, 'WARN', 'WARN')"
+            )
+            conn.commit()
+            tersimpan = conn.execute(
+                "SELECT started_at FROM drowsiness_events"
+            ).fetchone()[0]
+            assert tersimpan, "started_at tidak terisi otomatis"
+        finally:
+            conn.close()
+
+
+def test_file_migrasi_tidak_terkena_gitignore() -> None:
+    """Semua file revisi wajib ikut ter-commit, termasuk yang namanya fix*.
+
+    ``.gitignore`` memiliki pola ``fix*.py`` untuk skrip scratch lokal. Pola
+    itu pernah tanpa sengaja mengecualikan ``fix_sessions_pk.py``, sehingga
+    clone baru gagal menjalankan ``alembic upgrade head`` karena revisi
+    ``c3d4e5f6a7b8`` tidak ada.
+    """
+    hasil = subprocess.run(
+        [
+            "git",
+            "ls-files",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "alembic/versions",
+        ],
+        cwd=AKAR,
+        capture_output=True,
+        text=True,
+    )
+    if hasil.returncode:
+        raise AssertionError(f"git ls-files gagal: {hasil.stderr}")
+    terabaikan = [
+        baris
+        for baris in hasil.stdout.splitlines()
+        if baris.endswith(".py") and "__pycache__" not in baris
+    ]
+    assert not terabaikan, f"file migrasi terabaikan: {terabaikan}"
+
+
 def main() -> int:
     tes = [
         test_upgrade_menerapkan_batasan_unik_dan_restrict,
         test_downgrade_mengembalikan_skema,
+        test_skema_drowsiness_events_sesuai_model,
+        test_file_migrasi_tidak_terkena_gitignore,
     ]
     gagal = 0
     for t in tes:

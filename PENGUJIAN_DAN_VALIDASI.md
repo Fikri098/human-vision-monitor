@@ -38,10 +38,18 @@ black --check api app tests
 - Privasi: tidak ada gambar/video mentah tersimpan.
 
 ## 5. Hasil Terakhir
-- pytest: 61 passed, 0 skipped (termasuk 8 test regresi P0).
+- pytest: 63 passed, 0 skipped (termasuk 8 test regresi P0, 1 test integritas skema drowsiness, dan 1 test file migrasi tidak terkena `.gitignore`).
 - npm test (web): 46 passed.
 - npm test (mobile): 11 passed.
 - typecheck: lulus (web & mobile).
+- `docker compose config --quiet`: exit 0.
+- Migrasi: `alembic upgrade head` → `p1q2r3s4t5u6 (head)`; kolom `ear`/`yaw`/`pitch` dan `started_at` dengan `server_default` terverifikasi; `downgrade -1` mengembalikan skema. Jalur SQLite dan PostgreSQL kini sama-sama didukung.
+
+### Smoke runtime (2026-11-29)
+- **Compose + PostgreSQL — PASS:** `hvm_backend` healthy, `GET /health` 200, register 201, mobile login 200 (token ada), buat sesi 200, event drowsiness 200, ACK 200, summary 200 (`total_events=1`).
+- **Android (emulator x86_64) — PASS:** login via `POST /api/v1/auth/mobile/login` 200, layar monitor render tanpa redbox worklets, tombol “Mulai monitoring” aktif, 65 frame diproses dan terkirim (`POST /api/v1/mobile/monitoring/frames` 200); tidak ada error `FaceDetector` maupun `Worklets` setelah perbaikan `pixelFormat: "yuv"` dan `scheduleOnRN`.
+- **Fail-fast produksi — PASS:** `APP_ENV=production` tanpa konfigurasi valid menaikkan `KonfigurasiProduksiInvalid` dan uvicorn keluar dengan kode 3.
+- **Catatan:** APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. HTTPS produksi, backup/restore, alert 5xx, deploy produksi, akurasi R6/ground truth, iOS runtime, dan Lighthouse ulang belum dijalankan (di luar lingkungan smoke).
 
 ---
 *Perbarui setelah setiap perubahan signifikan.*

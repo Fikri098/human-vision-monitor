@@ -121,16 +121,19 @@
               <span id="cam-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
               <span id="cam-btn-text">Nyalakan Kamera</span>
             </button>
-            <button id="btn-toggle-session" onclick="toggleSession()" disabled aria-label="Mulai atau hentikan sesi monitoring" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition shadow-md shadow-emerald-600/20">
+            <button id="btn-toggle-session" onclick="toggleSession()" disabled aria-label="Mulai atau hentikan sesi monitoring" aria-describedby="session-helper" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition shadow-md shadow-emerald-600/20">
               Mulai Sesi
             </button>
           </div>
         </div>
 
-        <div class="flex items-center gap-4 text-xs font-mono text-slate-400">
-          <div>Status Sesi: <span id="session-status-badge" class="font-bold text-slate-300">IDLE</span></div>
-          <div>Frame: <span id="frame-counter" class="font-bold text-cyan-400">0</span></div>
-          <div>Waktu: <span id="session-timer" class="font-bold text-slate-200">00:00</span></div>
+        <div class="flex flex-col gap-1 text-xs font-mono text-slate-400">
+          <div class="flex items-center gap-4">
+            <div>Status Sesi: <span id="session-status-badge" class="font-bold text-slate-300">IDLE</span></div>
+            <div>Frame: <span id="frame-counter" class="font-bold text-cyan-400">0</span></div>
+            <div>Waktu: <span id="session-timer" class="font-bold text-slate-200">00:00</span></div>
+          </div>
+          <div id="session-helper" class="font-sans text-slate-500">Nyalakan kamera terlebih dahulu untuk memulai sesi.</div>
         </div>
 
         <!-- Toggle Mode Pengemudi -->
@@ -160,6 +163,13 @@
               </svg>
               <p class="text-sm font-medium">Kamera Belum Aktif</p>
               <p class="text-xs text-slate-500">Klik "Nyalakan Kamera" untuk memulai stream visual</p>
+            </div>
+
+            <!-- Pemulihan kamera: tetap terlihat sampai izin/perangkat tersedia kembali. -->
+            <div id="camera-recovery" class="hidden absolute inset-x-3 bottom-3 rounded-xl border border-amber-500/40 bg-slate-950/90 p-3 text-left text-xs text-slate-300 shadow-lg" role="status" aria-live="polite">
+              <p id="camera-recovery-pesan" class="font-semibold text-amber-300">Kamera tidak tersedia</p>
+              <p class="mt-1">Izinkan akses kamera lewat ikon di address bar browser, lalu coba lagi.</p>
+              <button type="button" onclick="toggleCamera()" class="mt-2 min-h-[44px] w-full rounded-lg bg-amber-500 px-3 py-2 text-sm font-semibold text-slate-900 transition hover:bg-amber-400">Coba Nyalakan Kamera</button>
             </div>
 
             <!-- Face Bounding Tag -->
@@ -281,17 +291,21 @@
         <div>
           <h2 class="text-xl font-bold text-white">Ringkasan Analitik Monitoring</h2>
           <p class="text-sm text-slate-400">Statistik performa atensi dan perilaku visual pengguna</p>
+          <span id="filter-chip" class="hidden mt-2 inline-flex items-center rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300" aria-live="polite"></span>
         </div>
-        <div class="flex items-center gap-3">
-          <button onclick="loadDashboardMetrics()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-medium transition text-slate-200">
-            Segarkan Data
-          </button>
-          <button onclick="exportReportJSON()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-xl text-sm font-medium text-white transition shadow-sm">
-            Ekspor JSON
-          </button>
-           <button onclick="exportReportPDF()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded-xl text-sm font-medium text-white transition shadow-sm">
-             Ekspor PDF
-           </button>
+        <div class="flex flex-col items-end gap-2">
+          <div class="flex items-center gap-3">
+            <button onclick="loadDashboardMetrics()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-medium transition text-slate-200">
+              Segarkan Data
+            </button>
+            <button onclick="exportReportJSON()" aria-describedby="export-scope-note" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-xl text-sm font-medium text-white transition shadow-sm">
+              Ekspor JSON (semua data)
+            </button>
+            <button onclick="exportReportPDF()" aria-describedby="export-scope-note" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded-xl text-sm font-medium text-white transition shadow-sm">
+              Ekspor PDF (semua data)
+            </button>
+          </div>
+          <p id="export-scope-note" class="text-xs text-slate-500">Filter periode hanya mengubah tampilan dashboard. Ekspor tetap memakai seluruh data.</p>
         </div>
       </div>
 

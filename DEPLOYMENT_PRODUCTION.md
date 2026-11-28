@@ -1,6 +1,7 @@
 # Checklist Deployment Production — HumanVisionMonitor
 
 ## 1. Secrets & Konfigurasi
+- [ ] Set `APP_ENV=production` agar konfigurasi tidak aman ditolak saat startup.
 - [ ] Set `SECRET_KEY` kuat (min 32 bytes acak), jangan default.
 - [ ] Set `COOKIE_SECURE=true` (HTTPS).
 - [ ] Set `DATABASE_URL` ke PostgreSQL production.

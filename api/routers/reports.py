@@ -33,6 +33,29 @@ except Exception:  # pragma: no cover
 router = APIRouter()
 
 
+def validasi_rentang_tanggal(
+    start_date: Optional[str], end_date: Optional[str]
+) -> None:
+    """Validasi filter periode sebelum dipakai query database."""
+    if not start_date or not end_date:
+        return
+    try:
+        mulai = datetime.date.fromisoformat(start_date)
+        akhir = datetime.date.fromisoformat(end_date)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Format tanggal harus YYYY-MM-DD",
+            headers={"X-Error-Code": "BAD_REQUEST"},
+        ) from exc
+    if mulai > akhir:
+        raise HTTPException(
+            status_code=400,
+            detail="Tanggal mulai tidak boleh setelah tanggal akhir",
+            headers={"X-Error-Code": "BAD_REQUEST"},
+        )
+
+
 @router.get("/api/v1/report/summary")
 def report_summary(
     request: Request,
@@ -44,6 +67,7 @@ def report_summary(
     user = getattr(request.state, "user", None)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required")
+    validasi_rentang_tanggal(start_date, end_date)
     db_user = get_user_db(user, db)
 
     # Filter sessions owned by user

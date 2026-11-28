@@ -572,8 +572,22 @@
       const indicator = document.getElementById('cam-indicator');
       const btnText = document.getElementById('cam-btn-text');
       const placeholder = document.getElementById('cam-placeholder');
+      const recovery = document.getElementById('camera-recovery');
+      const recoveryPesan = document.getElementById('camera-recovery-pesan');
       const aktif = status === 'AKTIF' || status === 'TERHIDUP';
+      const gagal = ['IZIN_DITOLAK', 'TIDAK_DIDUKUNG', 'GAGAL'].includes(status);
       isCameraActive = aktif;
+
+      if (recovery) {
+        if (gagal) {
+          if (recoveryPesan) {
+            recoveryPesan.textContent = STATUS_KAMERA_LABEL[status] || pesan || 'Kamera tidak tersedia';
+          }
+          recovery.classList.remove('hidden');
+        } else {
+          recovery.classList.add('hidden');
+        }
+      }
 
       if (aktif) {
         indicator.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
@@ -602,6 +616,14 @@
     function sinkronkanKontrolKamera() {
       const sessionBtn = document.getElementById('btn-toggle-session');
       sessionBtn.disabled = isSessionActive ? false : !isCameraActive;
+      const helper = document.getElementById('session-helper');
+      if (helper) {
+        helper.textContent = isSessionActive
+          ? 'Sesi monitoring sedang berjalan.'
+          : isCameraActive
+            ? 'Kamera aktif. Sesi siap dimulai.'
+            : 'Nyalakan kamera terlebih dahulu untuk memulai sesi.';
+      }
     }
 
     // --- Session Lifecycle ---
@@ -913,7 +935,23 @@
       if (useFilter) {
         startDate = document.getElementById('report-start-date')?.value || '';
         endDate = document.getElementById('report-end-date')?.value || '';
+        if (startDate && endDate && startDate > endDate) {
+          showToast('Tanggal mulai tidak boleh setelah tanggal akhir.', true);
+          return;
+        }
       }
+      const chip = document.getElementById('filter-chip');
+      if (chip) {
+        if (startDate || endDate) {
+          chip.textContent = `Filter: ${startDate || '…'} s/d ${endDate || '…'}`;
+          chip.classList.remove('hidden');
+        } else {
+          chip.classList.add('hidden');
+        }
+      }
+      const note = document.getElementById('export-scope-note');
+      if (note) note.classList.toggle('text-amber-300', Boolean(startDate || endDate));
+
       const params = new URLSearchParams();
       if (startDate) params.set('start_date', startDate);
       if (endDate) params.set('end_date', endDate);

@@ -27,8 +27,10 @@ load_dotenv()  # reads .env in the same directory
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-SECRET_KEY = os.getenv("SECRET_KEY", "super-secret-development-key-32bytes-min")
-if SECRET_KEY == "super-secret-development-key-32bytes-min":
+DEFAULT_SECRET_KEY = "super-secret-development-key-32bytes-min"
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+SECRET_KEY = os.getenv("SECRET_KEY", DEFAULT_SECRET_KEY)
+if SECRET_KEY == DEFAULT_SECRET_KEY:
     import warnings
 
     warnings.warn(
@@ -75,6 +77,50 @@ rate_limiter = create_rate_limiter(store=rate_limit_store)
 TRUSTED_PROXIES = tuple(
     item.strip() for item in os.getenv("TRUSTED_PROXIES", "").split(",") if item.strip()
 )
+
+class KonfigurasiProduksiInvalid(RuntimeError):
+    """Konfigurasi produksi tidak memenuhi syarat minimum keamanan."""
+
+
+def validasi_konfigurasi_produksi(
+    *,
+    app_env: str | None = None,
+    secret_key: str | None = None,
+    cookie_secure: bool | None = None,
+    database_url: str | None = None,
+) -> None:
+    """Fail-fast untuk deployment produksi.
+
+    Development tidak dibatasi supaya tes dan setup lokal tetap ringan.
+    Produksi wajib memakai secret unik, cookie Secure (HTTPS), dan database
+    selain SQLite. Fungsi ini sengaja menerima argumen agar dapat diuji tanpa
+    mengubah environment proses.
+    """
+    if (app_env or APP_ENV) != "production":
+        return
+
+    masalah: list[str] = []
+    secret = secret_key if secret_key is not None else SECRET_KEY
+    if not secret or secret == DEFAULT_SECRET_KEY or len(secret) < 32:
+        masalah.append("SECRET_KEY harus unik dan minimal 32 karakter")
+
+    secure = COOKIE_SECURE if cookie_secure is None else cookie_secure
+    if not secure:
+        masalah.append("COOKIE_SECURE harus true pada HTTPS produksi")
+
+    db_url = (
+        database_url
+        if database_url is not None
+        else os.getenv("DATABASE_URL", "sqlite:///./hvm.db")
+    )
+    if not db_url or db_url.startswith("sqlite:"):
+        masalah.append("DATABASE_URL harus memakai database produksi, bukan SQLite")
+
+    if masalah:
+        raise KonfigurasiProduksiInvalid(
+            "Konfigurasi produksi tidak valid: " + "; ".join(masalah)
+        )
+
 
 # ---------------------------------------------------------------------------
 # Auth / user helpers

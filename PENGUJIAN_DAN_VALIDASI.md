@@ -29,7 +29,7 @@ black --check api app tests
 
 ## 3. Cakupan (target ≥70% backend)
 - Backend: auth, sesi, deteksi, laporan, settings, migrasi, WS, rate limit.
-- Frontend vision: 44 test lulus.
+- Frontend vision: 46 test lulus; mobile vision/kantuk: 11 test lulus.
 
 ## 4. Kriteria Penerimaan (SRS §8)
 - Semua FR Must terimplementasi & lulus test.
@@ -38,9 +38,10 @@ black --check api app tests
 - Privasi: tidak ada gambar/video mentah tersimpan.
 
 ## 5. Hasil Terakhir
-- pytest: 30 passed.
-- npm test: 44 passed.
-- typecheck: lulus.
+- pytest: 61 passed, 0 skipped (termasuk 8 test regresi P0).
+- npm test (web): 46 passed.
+- npm test (mobile): 11 passed.
+- typecheck: lulus (web & mobile).
 
 ---
 *Perbarui setelah setiap perubahan signifikan.*

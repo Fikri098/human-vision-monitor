@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import os
+import re
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
@@ -35,6 +36,7 @@ from .core import (  # noqa: F401  (re-export untuk kompatibilitas)
     _is_trusted_proxy,
     check_password,
     check_rate_limit,
+    validasi_konfigurasi_produksi,
     expire_session_if_needed,
     get_client_ip,
     get_user_db,
@@ -137,6 +139,7 @@ from .schemas import (  # noqa: F401
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Startup/shutdown hook untuk flush deteksi dan cleanup berkala."""
+    validasi_konfigurasi_produksi()
     tasks = [
         asyncio.create_task(realtime._periodic_flush()),
         asyncio.create_task(maintenance._periodic_cleanup()),
@@ -308,6 +311,19 @@ def serve_favicon():
     )
 
 
+def _host_untuk_csp(request: Request) -> str | None:
+    """Ambil host bersih untuk source WebSocket di CSP.
+
+    Host berasal dari header request, jadi hanya menerima bentuk aman. Bila
+    tidak valid, WebSocket source tidak ditambahkan daripada menyuntikkan
+    nilai sembarangan ke header CSP.
+    """
+    host = (request.headers.get("host") or "").strip().lower()
+    if not re.fullmatch(r"[a-z0-9.-]+(?::\d{1,5})?", host):
+        return None
+    return host
+
+
 # ---------------------------------------------------------------------------
 # Middleware – inject current user into request.state.user & CSRF check
 # ---------------------------------------------------------------------------
@@ -404,14 +420,20 @@ async def auth_and_csrf_middleware(request: Request, call_next):
     )
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-    # Content-Security-Policy – support local dashboard, WebSockets, and MediaPipe wasm
+    # Content-Security-Policy – dengan pengecualian minimum:
+    # - 'unsafe-eval' diperlukan MediaPipe WASM.
+    # - 'unsafe-inline' diperlukan handler onclick pada dashboard/admin.
+    # - WebSocket hanya diizinkan ke host yang sama dengan permintaan.
+    host = _host_untuk_csp(request)
+    ws_sources = f" ws://{host} wss://{host}" if host else ""
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data: https://cdn.jsdelivr.net; "
+        "default-src 'self'; "
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net; "
         "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com data:; "
         "img-src 'self' blob: data:; "
-        "connect-src 'self' blob: ws://127.0.0.1:8000 ws://localhost:8000 wss://* http://* https://*; "
+        f"connect-src 'self' blob:{ws_sources}; "
+        "worker-src 'self' blob:; "
         "media-src 'self' blob:; "
         "frame-src 'none'; "
         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none';"

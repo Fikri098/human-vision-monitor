@@ -1,5 +1,25 @@
-/* HumanVisionMonitor — presentation layer (dark hybrid theme) */
+/* HumanVisionMonitor — presentation layer (Dark Signal) */
 :root {
+  /* Token semantik: satu sumber warna untuk web dan selaras dengan mobile. */
+  --surface-base: #0b1220;
+  --surface-raised: rgba(20, 29, 48, 0.82);
+  --surface-inset: rgba(7, 11, 20, 0.72);
+  --text-primary: #f4f7ff;
+  --text-secondary: #a8b6d4;
+  --text-subtle: #73839f;
+  --accent: #5f8bff;
+  --safe: #3ddc97;
+  --safe-soft: rgba(61, 220, 151, 0.16);
+  --warn: #ffc857;
+  --warn-soft: rgba(255, 200, 87, 0.16);
+  --alarm: #ff5c7a;
+  --alarm-soft: rgba(255, 92, 122, 0.18);
+  --radius-chip: 0.75rem;
+  --radius-card: 1.25rem;
+  --motion-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-status: 600ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Alias lama dipertahankan agar komponen existing tidak rusak. */
   --bg: #0b1220;
   --bg-soft: #111a2e;
   --panel: rgba(15, 23, 42, 0.72);
@@ -160,6 +180,45 @@ body > footer {
 }
 .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); }
 
+/* Panel utama dapat perlakuan berbeda dari kartu pendukung. */
+.panel-hero {
+  position: relative; overflow: hidden;
+  border-color: rgba(95, 139, 255, 0.35);
+}
+.panel-hero::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(420px 180px at 100% 0%, rgba(95, 139, 255, 0.18), transparent 70%);
+}
+.panel-hero > * { position: relative; }
+
+/* Panduan wajah lokal: tidak ada gambar yang dikirim keluar perangkat. */
+.face-guide {
+  position: absolute; left: 50%; top: 50%;
+  width: min(46%, 260px); aspect-ratio: 3 / 4;
+  transform: translate(-50%, -50%);
+  border: 1px dashed rgba(95, 139, 255, 0.3);
+  border-radius: 1.25rem; pointer-events: none; opacity: 0.5;
+  transition: border-color var(--motion-status), opacity var(--motion-status);
+}
+.face-guide::before,
+.face-guide::after {
+  content: ''; position: absolute; width: 22px; height: 22px;
+  border: 2px solid var(--accent); opacity: 0.9;
+}
+.face-guide::before {
+  top: -2px; left: -2px;
+  border-right: 0; border-bottom: 0; border-top-left-radius: 0.9rem;
+}
+.face-guide::after {
+  bottom: -2px; right: -2px;
+  border-left: 0; border-top: 0; border-bottom-right-radius: 0.9rem;
+}
+body.mode-pengemudi .face-guide {
+  border-color: rgba(255, 92, 122, 0.45); opacity: 0.7;
+}
+body.mode-pengemudi .face-guide::before,
+body.mode-pengemudi .face-guide::after { border-color: var(--alarm); }
+
 .hover-lift {
   transition: transform var(--transition), box-shadow var(--transition);
 }
@@ -192,6 +251,26 @@ body > footer {
 .badge--danger { color: #fecaca; background: rgba(220, 38, 38, 0.18); border-color: rgba(220, 38, 38, 0.35); }
 .badge--info { color: #bfdbfe; background: rgba(37, 99, 235, 0.18); border-color: rgba(37, 99, 235, 0.35); }
 
+/* Status selalu ikon (titik) + teks + warna, never color alone. */
+.status-badge {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.2rem 0.55rem; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em;
+  border: 1px solid var(--border); background: rgba(148, 163, 184, 0.08);
+  transition: color var(--motion-fast), background var(--motion-fast), border-color var(--motion-fast);
+}
+.status-badge::before {
+  content: ''; width: 0.42rem; height: 0.42rem; border-radius: 999px;
+  background: currentColor; flex: 0 0 auto;
+}
+.status-safe { color: var(--safe); background: var(--safe-soft); border-color: rgba(61, 220, 151, 0.35); }
+.status-warn { color: var(--warn); background: var(--warn-soft); border-color: rgba(255, 200, 87, 0.35); }
+.status-alarm {
+  color: var(--alarm); background: var(--alarm-soft);
+  border-color: rgba(255, 92, 122, 0.45);
+  animation: alarmRing 1.6s ease-out infinite;
+}
+
 /* ---- Inputs ---- */
 .input {
   width: 100%; padding: 0.6rem 0.85rem; border-radius: 0.7rem;
@@ -223,6 +302,30 @@ body > footer {
 #auth-modal .modal-panel { transform: scale(0.96); transition: transform var(--transition); }
 #auth-modal.modal-visible .modal-panel { transform: scale(1); }
 
+/* ---- Alarm kantuk ---- */
+.alarm-overlay {
+  background: rgba(4, 8, 16, 0.84);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  opacity: 0; transition: opacity var(--motion-status);
+}
+.alarm-overlay.alarm-visible { opacity: 1; }
+.alarm-panel {
+  background: linear-gradient(160deg, rgba(30, 15, 28, 0.98), rgba(9, 14, 26, 0.98));
+  box-shadow: 0 30px 80px -24px rgba(255, 92, 122, 0.5);
+  animation: alarmEnter var(--motion-status) both;
+}
+.alarm-ikon { animation: alarmRing 1.6s ease-out infinite; }
+
+/* Variasi halus antar kartu metrik agar tidak terasa datar. */
+[data-metric-card] { position: relative; overflow: hidden; }
+[data-metric-card]::after {
+  content: ''; position: absolute; left: 0; top: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent); opacity: 0.65;
+}
+[data-metric-card]:nth-child(2)::after { background: linear-gradient(90deg, #22d3ee, transparent); }
+[data-metric-card]:nth-child(3)::after { background: linear-gradient(90deg, var(--safe), transparent); }
+[data-metric-card]:nth-child(4)::after { background: linear-gradient(90deg, #a78bfa, transparent); }
+
 /* ---- Keyframes ---- */
 @keyframes fadeSlideIn {
   from { opacity: 0; transform: translateY(8px); }
@@ -244,6 +347,15 @@ body > footer {
 @keyframes recPulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
+}
+@keyframes alarmRing {
+  0% { box-shadow: 0 0 0 0 rgba(255, 92, 122, 0.5); }
+  70% { box-shadow: 0 0 0 12px rgba(255, 92, 122, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 92, 122, 0); }
+}
+@keyframes alarmEnter {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .skeleton {

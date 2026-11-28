@@ -2,11 +2,13 @@ import React, { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 
 import { ApiError } from "../src/api/http";
@@ -49,7 +51,12 @@ export default function LoginScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <View style={styles.konten}>
-        <Text style={styles.judul}>HumanVisionMonitor</Text>
+        <View style={styles.brand}>
+          <View style={styles.brandMark}>
+            <Ionicons name="eye-outline" size={24} color={colors.text} />
+          </View>
+          <Text style={styles.judul}>HumanVisionMonitor</Text>
+        </View>
         <Text style={styles.subjudul}>
           Pemantauan kantuk real-time di perangkat Android Anda.
         </Text>
@@ -83,12 +90,18 @@ export default function LoginScreen() {
             returnKeyType="done"
             onSubmitEditing={masuk}
           />
-          <PrimaryButton
-            label={terlihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+          <Pressable
             onPress={() => setTerlihat((v) => !v)}
-            variant="ghost"
-            style={styles.tombolSekunder}
-          />
+            accessibilityRole="button"
+            accessibilityLabel={
+              terlihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
+            }
+            style={({ pressed }) => [styles.tautan, pressed && styles.tautanDitekan]}
+          >
+            <Text style={styles.teksTautan}>
+              {terlihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+            </Text>
+          </Pressable>
           <PrimaryButton
             label="Masuk"
             onPress={masuk}
@@ -109,7 +122,16 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   latar: { backgroundColor: colors.background, flex: 1 },
   konten: { flexGrow: 1, justifyContent: "center", padding: space.lg },
-  judul: { color: colors.text, fontSize: 30, fontWeight: "800", marginBottom: space.xs },
+  brand: { alignItems: "center", flexDirection: "row", gap: space.sm, marginBottom: space.sm },
+  brandMark: {
+    alignItems: "center",
+    backgroundColor: colors.accentSoft,
+    borderRadius: 14,
+    height: 44,
+    justifyContent: "center",
+    width: 44,
+  },
+  judul: { color: colors.text, fontSize: 28, fontWeight: "800", marginBottom: space.xs },
   subjudul: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginBottom: space.lg },
   label: { color: colors.textMuted, fontSize: 13, marginBottom: space.xs },
   input: {
@@ -122,7 +144,15 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: space.md,
   },
-  tombolSekunder: { marginTop: space.md },
+  tautan: {
+    alignSelf: "flex-start",
+    justifyContent: "center",
+    minHeight: 48,
+    marginTop: space.sm,
+    paddingHorizontal: 4,
+  },
+  tautanDitekan: { opacity: 0.7 },
+  teksTautan: { color: colors.accent, fontSize: 14, fontWeight: "600" },
   tombolUtama: { marginTop: space.md },
   catatan: { color: colors.textMuted, fontSize: 12, lineHeight: 18, marginTop: space.lg },
 });

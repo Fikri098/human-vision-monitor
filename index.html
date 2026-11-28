@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="HumanVisionMonitor memantau fokus, orientasi kepala, ekspresi, dan kantuk secara real-time menggunakan sensor visual tanpa menyimpan gambar.">
   <title>HumanVisionMonitor – Platform Monitoring Sensor Visual</title>
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/frontend/styles.css?v=5">
+  <link rel="stylesheet" href="/frontend/styles.css?v=6">
   <link rel="icon" type="image/svg+xml" href="/favicon.ico">
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
@@ -42,23 +43,23 @@
         <span>HumanVision</span>
       </div>
       <div class="sidebar-nav">
-        <button id="nav-monitor" class="sidebar-item is-active" data-tab="monitor" onclick="switchTab('monitor')">
+        <button id="nav-monitor" class="sidebar-item is-active" data-tab="monitor" onclick="switchTab('monitor')" aria-label="Live Monitor" title="Live Monitor">
           <svg aria-hidden="true" focusable="false" role="presentation" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2l-2-2m0 0l-7 7-7-7m2 2v10a1 1 0 01-1 1h-3m-6 6l2 2m-2-2l-2-2m0 0l-7 7-7-7m2-6v10a1 1 0 01-1 1h-3m6-4a1 1 0 001-1v-4a1 1 0 00-1-1h-3m-6 6h6"></path></svg>
           <span class="sidebar-label">Live Monitor</span>
         </button>
-        <button id="nav-dashboard" class="sidebar-item" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <button id="nav-dashboard" class="sidebar-item" data-tab="dashboard" onclick="switchTab('dashboard')" aria-label="Dashboard" title="Dashboard">
           <svg aria-hidden="true" focusable="false" role="presentation" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><circle cx="8.5" cy="5.5" r="4.5"></circle><polyline points="21 21 16 16 8 8"></polyline></svg>
           <span class="sidebar-label">Dashboard</span>
         </button>
-        <button id="nav-history" class="sidebar-item" data-tab="history" onclick="switchTab('history')">
+        <button id="nav-history" class="sidebar-item" data-tab="history" onclick="switchTab('history')" aria-label="Riwayat" title="Riwayat">
           <svg aria-hidden="true" focusable="false" role="presentation" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 19l9 2v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6l9 2"></path></svg>
           <span class="sidebar-label">Riwayat</span>
         </button>
-        <button id="nav-settings" class="sidebar-item" data-tab="settings" onclick="switchTab('settings')">
+        <button id="nav-settings" class="sidebar-item" data-tab="settings" onclick="switchTab('settings')" aria-label="Pengaturan" title="Pengaturan">
           <svg aria-hidden="true" focusable="false" role="presentation" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16.862 4.487l1.687-1.688a2 2 0 012.827 2.825L7 20l1.977-5.488a2 2 0 112.827 2.825L14 6l1.687-1.688a2 2 0 012.827 2.825L14 6l1.687 1.687a2 2 0 11-2.83 2.825L7 20l-1.977-5.488a2 2 0 11-2.827-2.825L14 6z"></path><rect x="2" y="10" width="4" height="10" rx="1" ry="1"></rect><rect x="22" y="10" width="4" height="10" rx="1" ry="1"></rect></svg>
           <span class="sidebar-label">Pengaturan</span>
         </button>
-        <button id="nav-docs" class="sidebar-item" data-tab="docs" onclick="switchTab('docs')">
+        <button id="nav-docs" class="sidebar-item" data-tab="docs" onclick="switchTab('docs')" aria-label="Dokumen" title="Dokumen">
           <svg aria-hidden="true" focusable="false" role="presentation" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7h12m0 0l-4-4m4 4l-4 4M2 5l10 10"></path></svg>
           <span class="sidebar-label">Dokumen</span>
         </button>
@@ -106,7 +107,6 @@
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h1a4 4 0 014 4v1a4 4 0 01-4 4h-1m-5-6h1a4 4 0 004-4v-1a4 4 0 00-4-4H8m-5 6h1a4 4 0 004-4v-1a4 4 0 00-4-4H8m5 6v1a3 3 0 003-3h1a3 3 0 003-3v-1a3 3 0 00-3-3H5a3 3 0 00-3 3v1m0-10V6a1 1 0 011-1h2a1 1 0 011 1v1m0 5h1a2 2 0 012 2v1a2 2 0 01-2 2h-1m0-7V3a1 1 0 011-1h2a1 1 0 011 1v1m0 5h1a2 2 0 012 2v1a2 2 0 01-2 2h-1m-6 0h1a2 2 0 012 2v1a2 2 0 01-2 2h-1m6 6a1 1 0 011-1h2a1 1 0 011 1v1a1 1 0 01-1 1h-2a1 1 0 01-1-1v-1m-6-6a1 1 0 01-1-1h-2a1 1 0 01-1-1v-1a1 1 0 011-1h2a1 1 0 011 1v1m6 0v6a1 1 0 011 1h2a1 1 0 011 1v1a1 1 0 01-1 1h-2a1 1 0 01-1-1v-1"/>
         </svg>
-        <span>Izin kamera digunakan hanya untuk metrik deteksi — gambar/video tidak disimpan ke server. Klik <button onclick="toggleCamera()" class="font-medium text-emerald-400 hover:text-cyan-300">matikan kamera</button> kapan saja.</span>
       </div>
       
       <!-- Top Session Control Bar -->
@@ -135,12 +135,13 @@
 
         <!-- Toggle Mode Pengemudi -->
         <div class="flex items-center gap-2">
-          <button id="btn-mode-pengemudi" onclick="toggleModePengemudi()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 hover:bg-slate-600 text-white transition">
+          <button id="btn-mode-pengemudi" onclick="toggleModePengemudi()" class="min-h-[44px] px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 hover:bg-slate-600 text-white transition">
             <span id="mode-pengemudi-label">Mode</span>
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h"></path></svg>
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 6a3 3 0 100 6 3 3 0 000-6z"></path></svg>
             <span id="mode-pengemudi-badge" class="ml-2 text-sm font-bold bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 rounded px-2 py-0.5 hidden">M</span>
           </button>
         </div>
+      </div>
 
       <!-- Video Feed & Live Sensor Dashboard Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -149,6 +150,8 @@
         <div class="lg:col-span-7 glass rounded-2xl p-4 shadow-xl flex flex-col items-center justify-center relative overflow-hidden">
           <div class="relative w-full aspect-video bg-black/60 rounded-xl overflow-hidden flex items-center justify-center border border-slate-700/60 shadow-inner">
             <video id="webcam" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <!-- Panduan bingkai wajah murni CSS: tidak mengirim gambar ke server. -->
+            <div class="face-guide" aria-hidden="true"></div>
             <canvas id="overlay" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
             
             <div id="cam-placeholder" class="absolute flex flex-col items-center justify-center text-slate-400 space-y-2">
@@ -177,10 +180,10 @@
         <div class="lg:col-span-5 flex flex-col gap-4">
           
           <!-- Attention / Focus Card -->
-          <div class="bg-gradient-to-br from-slate-800 to-slate-800/90 rounded-2xl border border-slate-700 p-5 shadow-lg">
+          <div class="panel-hero bg-gradient-to-br from-slate-800 to-slate-800/90 rounded-2xl border border-slate-700 p-5 shadow-lg">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Skor Fokus / Atensi</span>
-              <span id="attention-badge" class="text-xs font-bold px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">Siap</span>
+              <span id="attention-badge" class="status-badge status-safe">Siap</span>
             </div>
             <div class="flex items-baseline gap-3">
               <span id="attention-score-display" class="text-4xl font-extrabold text-white">0%</span>
@@ -294,22 +297,22 @@
 
       <!-- Metric Stat Cards Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="glass rounded-2xl p-5 hover-lift shadow-lg shadow-cyan-500/5">
+        <div data-metric-card class="glass rounded-2xl p-5 hover-lift shadow-lg shadow-cyan-500/5">
           <div class="text-xs font-semibold text-slate-400 uppercase">Total Sesi Tercatat</div>
           <div id="dash-total-sessions" class="text-3xl font-extrabold text-white mt-1">0</div>
           <div class="text-xs text-slate-500 mt-1">Sesi monitoring tersimpan</div>
         </div>
-        <div class="glass rounded-2xl p-5 hover-lift shadow-lg shadow-cyan-500/5">
+        <div data-metric-card class="glass rounded-2xl p-5 hover-lift shadow-lg shadow-cyan-500/5">
           <div class="text-xs font-semibold text-slate-400 uppercase">Total Frame Teranalisis</div>
           <div id="dash-total-frames" class="text-3xl font-extrabold text-cyan-400 mt-1">0</div>
           <div class="text-xs text-slate-500 mt-1">Data poin visual</div>
         </div>
-        <div class="glass rounded-2xl p-5 hover-lift shadow-lg shadow-cyan-500/5">
+        <div data-metric-card class="glass rounded-2xl p-5 hover-lift shadow-lg shadow-cyan-500/5">
           <div class="text-xs font-semibold text-slate-400 uppercase">Rata-rata Skor Atensi</div>
           <div id="dash-avg-attention" class="text-3xl font-extrabold text-emerald-400 mt-1">0%</div>
           <div class="text-xs text-slate-500 mt-1">Tingkat fokus tatapan</div>
         </div>
-        <div class="glass rounded-2xl p-5 hover-lift shadow-lg shadow-cyan-500/5">
+        <div data-metric-card class="glass rounded-2xl p-5 hover-lift shadow-lg shadow-cyan-500/5">
           <div class="text-xs font-semibold text-slate-400 uppercase">Rata-rata EAR Mata</div>
           <div id="dash-avg-ear" class="text-3xl font-extrabold text-blue-400 mt-1">0.000</div>
           <div class="text-xs text-slate-500 mt-1">Keterbukaan mata</div>
@@ -529,10 +532,22 @@
     </div>
   </div>
 
+  <!-- Alarm Kantuk: menutup layar sampai pengguna mengakuinya -->
+  <div id="alarm-kantuk" class="alarm-overlay fixed inset-0 z-[60] hidden items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="alarm-kantuk-judul" aria-describedby="alarm-kantuk-isi">
+    <div class="alarm-panel w-full max-w-md rounded-2xl border border-rose-500/40 bg-slate-900/95 p-6 text-center shadow-2xl">
+      <div class="alarm-ikon mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/15 text-rose-300" aria-hidden="true">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.3 3.9L2.6 17.4A2 2 0 004.3 20.4h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
+      </div>
+      <h3 id="alarm-kantuk-judul" class="text-xl font-bold text-white">ALARM KANTUK</h3>
+      <p id="alarm-kantuk-isi" class="mt-2 text-sm leading-relaxed text-slate-300">Mata Anda terdeteksi tertutup terlalu lama. Berhenti dan istirahat sebelum melanjutkan perjalanan.</p>
+      <button type="button" onclick="akuiAlarmKantuk()" class="mt-5 min-h-[48px] w-full rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300">Saya sudah istirahat</button>
+    </div>
+  </div>
+
   <!-- Notification Toast -->
   <div id="toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 bg-slate-800 border border-slate-700 text-white text-sm px-4 py-3 rounded-xl shadow-2xl hidden z-50"></div>
 
-  <footer class="bg-slate-900 border-t border-slate-800 text-center py-4 text-xs text-slate-500">
+  <footer class="bg-slate-900 border-t border-slate-800 text-center py-4 text-xs text-slate-400">
     HumanVisionMonitor &copy; 2026. Platform Monitoring Sensor Visual Berbasis Web.
   </footer>
 

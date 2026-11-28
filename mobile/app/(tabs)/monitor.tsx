@@ -24,7 +24,7 @@ import { StatusPill } from "../../src/components/StatusPill";
 import { TARGET_SAMPLE_MS } from "../../src/config";
 import { useMonitoringSession } from "../../src/hooks/useMonitoringSession";
 import { useReducedMotion } from "../../src/hooks/useReducedMotion";
-import { colors, levelColor, space } from "../../src/theme";
+import { colors, levelColor, space, statusStyle } from "../../src/theme";
 import type { AlertLevel } from "../../src/types";
 import type { FrameInput } from "../../src/vision/engine";
 
@@ -49,7 +49,7 @@ interface WajahMLKit {
 
 const LABEL_LEVEL: Record<AlertLevel, string> = {
   NONE: "NORMAL",
-  WARN: "PERINGATAN",
+  WARN: "WASPADA",
   ALARM: "ALARM",
 };
 
@@ -140,9 +140,11 @@ export default function MonitorScreen() {
           />
         )}
         <View style={styles.overlayAtas}>
+          <Text style={styles.keteranganStatus}>Status deteksi</Text>
           <StatusPill
             level={statusTampil}
             label={LABEL_LEVEL[statusTampil]}
+            berdenyut={sesi.alarmAktif}
           />
         </View>
       </View>
@@ -188,16 +190,30 @@ export default function MonitorScreen() {
 
         <View style={[styles.grid, duaKolom && styles.gridDua]}>
           <MetricCard
-            label="PERCLOS (30 dtk)"
+            label="PERCLOS · jendela 30 dtk"
             value={`${Math.round(sesi.perclos * 100)}%`}
             warna={levelColor(statusTampil)}
+            latar={statusStyle(statusTampil).latar}
+            icon="speedometer-outline"
+            variant="hero"
           />
           <MetricCard
             label="Mata tertutup"
             value={`${(sesi.closedMs / 1000).toFixed(1)} dtk`}
+            icon="eye-off-outline"
           />
-          <MetricCard label="Frame terkirim" value={String(sesi.totalDikirim)} />
-          <MetricCard label="Menunggu kirim" value={String(sesi.antreanTertunda)} />
+          <MetricCard
+            label="Frame terkirim"
+            value={String(sesi.totalDikirim)}
+            icon="send-outline"
+            variant="compact"
+          />
+          <MetricCard
+            label="Menunggu kirim"
+            value={String(sesi.antreanTertunda)}
+            icon="time-outline"
+            variant="compact"
+          />
         </View>
 
         <GlassCard>
@@ -225,6 +241,14 @@ const styles = StyleSheet.create({
   latar: { backgroundColor: colors.background, flex: 1 },
   kamera: { backgroundColor: "#0B1020", height: 260, justifyContent: "flex-start" },
   overlayAtas: { padding: space.md },
+  keteranganStatus: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 0.8,
+    marginBottom: space.xs,
+    textTransform: "uppercase",
+  },
   konten: { padding: space.md },
   barisTombol: { flexDirection: "row", marginBottom: space.md },
   tombol: { flexGrow: 1 },

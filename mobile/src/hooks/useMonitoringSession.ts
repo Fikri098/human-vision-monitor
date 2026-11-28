@@ -121,17 +121,22 @@ export function useMonitoringSession() {
   );
 
   const akui = useCallback(async () => {
-    // Lepaskan alarm di UI lebih dulu; event bisa saja masih dalam perjalanan.
-    setAlarmAktif(false);
-    setLevel("NONE");
+    // Event bisa saja masih dalam perjalanan; tandai ack tertunda dan biarkan
+    // alarm dilepaskan setelah server mengonfirmasi (atau saat event dibuat).
     if (eventId === null) {
       ackPending.current = true;
+      setAlarmAktif(false);
+      setLevel("NONE");
       return;
     }
     try {
       await akuiEvent(eventId);
       setEventId(null);
+      ackPending.current = false;
+      setAlarmAktif(false);
+      setLevel("NONE");
     } catch (e) {
+      // Alarm sengaja tetap terkunci agar UI tidak mendahului server.
       setError(pesanError(e));
     }
   }, [eventId]);

@@ -384,109 +384,154 @@
       sinkronkanKontrolKamera();
     }
 
-    // === Konfigurasi & State Deteksi Kantuk (Fase 1) ===
-    // State machine murni sisi klien, input per-frame dari pipeline,
-    // output level (NORMAL / WARN / ALARM) + event durasi.
+    // === Konfigurasi & State Deteksi Kantuk ===
+    // Ambang tidak diubah: WARN PERCLOS >=35% pada jendela 30 dtk + mata tertutup
+    // >=1,5 dtk; ALARM PERCLOS >=50% atau tertutup >=2,5 dtk; cooldown 5 dtk.
     let levelKantuk = "NORMAL"; // NORMAL | WARN | ALARM
-    let durasiTertutupTotalMs = 0;
+    let alarmTerkunci = false;
+    let mulaiTertutupMs = null;
     let terakhirPeringatanMs = 0;
-    let timerKantuk = null;
 
-    // Konfigurasi ambang (bisa diatur lewat UI Fase 1 kemudian)
     const KANTUK_CFG = {
       ignoreDuringCalibrasiMs: 7000,
       minimalTertutupMs: 1500,
+      minimalAlarmTertutupMs: 2500,
       cooldownPeringatanMs: 5000,
-      percclosAmbang: 0.35, // FRAME tertutup / total frame di jendela 30s
+      percclosAmbang: 0.35,
+      percclosAlarmAmbang: 0.50,
       windowFrameMs: 30000,
     };
 
-    // Fungsi bantu: hitung PERCLOS window recientes
-    function hitungPERCLOS(frameEyeStateList) {
-      // frameEyeStateList: array "open"|"closed"|"squint" terakhir windowFrameMs
-      // diirim dari pipeline per frame (sudah kiraannya status stabil)
-      if (frameEyeStateList.length === 0) return 0;
-      const tertutup = frameEyeStateList.filter(s => s === "closed").length;
-      return tertutup / frameEyeStateList.length;
+    // Hitung PERCLOS dari sampel bertimestamp sehingga tidak bergantung pada
+    // asumsi fps (tab latar belakang memperlambat timer browser).
+    function hitungPERCLOS(sampel) {
+      if (!sampel || sampel.length === 0) return 0;
+      const tertutup = sampel.filter((s) => {
+        const state = typeof s === "string" ? s : s.state;
+        return state === "closed";
+      }).length;
+      return tertutup / sampel.length;
     }
 
-    // Update level kantuk berdasarkan status terbaru
     function updateLevelKantuk(newLevel) {
       const sekarang = Date.now();
-      // Cooldown: jangan turun ke ALARM jika sudah ADA peringatan tapi masih dalam cooldown
       const dalamCooldown = (sekarang - terakhirPeringatanMs) < KANTUK_CFG.cooldownPeringatanMs;
 
-      // Naik ke ALARM jika kondisi cukup buruk dan tidak dalam cooldown
-      if (newLevel === "ALARM" && !dalamCooldown) {
+      // Eskalasi WARN -> ALARM langsung, selama tidak dalam cooldown.
+      if (newLevel === "ALARM" && !alarmTerkunci && !dalamCooldown) {
         levelKantuk = "ALARM";
+        alarmTerkunci = true;
         terakhirPeringatanMs = sekarang;
-        // Tampilkan alarm
         tampilkanAlarmKantuk();
-        return;
-      }
-
-      // Naik ke WARN jika mendekati ambang
-      if (newLevel === "WARN" && levelKantuk !== "ALARM") {
-        levelKantuk = "WARN";
-        // Feedback visual saja (badge), suara dimatikan kalau sudah ALARM
         perbaruiTampilanKantuk();
         return;
       }
-
-      // Kembali ke NORMAL jika sudah cukup "biasa"
-      if (newLevel === "NORMAL" && levelKantuk !== "ALARM") {
+      if (newLevel === "WARN" && levelKantuk !== "ALARM") {
+        levelKantuk = "WARN";
+        perbaruiTampilanKantuk();
+        return;
+      }
+      if (newLevel === "NORMAL" && !alarmTerkunci) {
         levelKantuk = "NORMAL";
         perbaruiTampilanKantuk();
       }
     }
 
-    // Tampilkan alarm audio + badge merah
-    function tampilkanAlarmKantuk() {
-      // 1) badge merah di area monitoring
-      const badge = document.getElementById('face-tag');
-      if (badge) {
-        badge.classList.add('bg-rose-500/80', 'text-rose-400');
-        badge.classList.remove('bg-emerald-400/50', 'text-emerald-400');
+    function akuiAlarmKantuk() {
+      alarmTerkunci = false;
+      levelKantuk = "NORMAL";
+      terakhirPeringatanMs = Date.now();
+      const overlay = document.getElementById('alarm-kantuk');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex', 'alarm-visible');
       }
-      // 2) bunyi 3 beep pendek
+      perbaruiTampilanKantuk();
+    }
+
+    function tampilkanAlarmKantuk() {
+      const overlay = document.getElementById('alarm-kantuk');
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        void overlay.offsetWidth; // paksa reflow agar transisi opacity berjalan
+        overlay.classList.add('alarm-visible');
+        const tombol = overlay.querySelector('button');
+        if (tombol) tombol.focus();
+      }
       cobaMainSuaraAlert();
     }
 
-    // Perbarui tampilan visual (biasanya dipanggil dari setInterval)
-    function perbaruiTampilanKantuk() {
-      const badge = document.getElementById('face-tag');
+    // Satu sumber kebenaran badge atensi: level kantuk mengalahkan status fokus.
+    function perbaruiStatusAtensi(isFocused = null) {
       const label = document.getElementById('attention-badge');
-      const bar = document.getElementById('attention-bar');
-
+      if (!label) return;
+      const teksSkor = document.getElementById('attention-score-display')?.textContent || '0%';
+      const fokus = isFocused === null ? parseInt(teksSkor, 10) >= 50 : isFocused;
+      let teks;
+      let kelas;
       if (levelKantuk === "ALARM") {
-        if (badge) {
-          badge.classList.add('bg-rose-500/80', 'text-rose-400');
-          badge.classList.remove('bg-emerald-400/50', 'text-emerald-400');
-        }
-        if (label) label.textContent = 'KANTUK';
-        if (bar) bar.style.background = 'linear-gradient(to right, #f87171, #fca5a5)';
+        teks = 'ALARM';
+        kelas = 'status-badge status-alarm';
       } else if (levelKantuk === "WARN") {
-        if (badge) {
-          badge.classList.add('bg-amber-500/50', 'text-amber-400');
-          badge.classList.remove('bg-emerald-400/50', 'text-emerald-400');
-        }
-        if (label) label.textContent = 'WARNAK';
-        if (bar) bar.style.background = 'linear-gradient(to right, #f59e0b, #fbbf24)';
+        teks = 'WASPADA';
+        kelas = 'status-badge status-warn';
       } else {
-        // NORMAL
-        if (badge) {
-          badge.classList.remove('bg-rose-500/80', 'text-rose-400', 'bg-amber-500/50', 'text-amber-400');
-          badge.classList.add('bg-emerald-400/50', 'text-emerald-400');
-        }
-        if (label) label.textContent = 'Siap';
-        if (bar) bar.style.background = 'linear-gradient(to right, #3b82f6, #60a5fa)';
+        teks = fokus ? 'FOKUS' : 'TERGANGGU';
+        kelas = fokus ? 'status-badge status-safe' : 'status-badge status-warn';
       }
+      label.textContent = teks;
+      label.className = kelas;
     }
 
-    // Simpel: coba mainkan audio alert di browser (butuh user gesture terlebih dulu)
-    const audioContext = new (window.AudioContext || window.webkitAudioContext);
+    function perbaruiTampilanKantuk() {
+      const badge = document.getElementById('face-tag');
+      const bar = document.getElementById('attention-bar');
+      if (badge) {
+        badge.classList.remove(
+          'bg-rose-500/80', 'text-rose-400',
+          'bg-amber-500/50', 'text-amber-400',
+          'bg-emerald-400/50', 'text-emerald-400'
+        );
+        if (levelKantuk === "ALARM") badge.classList.add('bg-rose-500/80', 'text-rose-400');
+        else if (levelKantuk === "WARN") badge.classList.add('bg-amber-500/50', 'text-amber-400');
+        else badge.classList.add('bg-emerald-400/50', 'text-emerald-400');
+      }
+      if (bar) {
+        bar.style.background = levelKantuk === "ALARM"
+          ? 'linear-gradient(to right, #fb7185, #fda4af)'
+          : levelKantuk === "WARN"
+            ? 'linear-gradient(to right, #f59e0b, #fbbf24)'
+            : 'linear-gradient(to right, #3b82f6, #60a5fa)';
+      }
+      perbaruiStatusAtensi();
+    }
+
+    function resetKantuk() {
+      levelKantuk = "NORMAL";
+      alarmTerkunci = false;
+      mulaiTertutupMs = null;
+      terakhirPeringatanMs = 0;
+      registriEyeStateRecents = [];
+      const overlay = document.getElementById('alarm-kantuk');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex', 'alarm-visible');
+      }
+      perbaruiTampilanKantuk();
+    }
+
+    // Audio alert sederhana; browser memerlukan gesture pengguna sebelum berbunyi.
+    let audioContext = null;
+    try {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+      audioContext = null;
+    }
     function cobaMainSuaraAlert() {
+      if (!audioContext) return;
       try {
+        if (audioContext.state === 'suspended') audioContext.resume();
         const oscillator = audioContext.createOscillator();
         const gainNode = audioContext.createGain();
         oscillator.connect(gainNode);
@@ -496,38 +541,32 @@
         oscillator.start();
         setTimeout(() => { oscillator.stop(); }, 400);
       } catch (e) {
-        // AudioContext mungkin still suspended; abaikan
+        // AudioContext mungkin masih suspended; abaikan.
       }
     }
 
-    // Registri frame mata terbaru untuk PERCLOS (diisi dari terimaHasilDeteksi)
+    // Registri sampel { state, waktu } untuk PERCLOS berbasis waktu.
     let registriEyeStateRecents = [];
 
-    // Registrasi frame eye state ke registri PERCLOS
-    function catatFrameEyeState(statusMata) {
-      registriEyeStateRecents.push(statusMata);
-      const windowMs = KANTUK_CFG.windowFrameMs;
-      // Kirim sampel lebih tua agar panjang tetap konstan
-      if (registriEyeStateRecents.length > windowMs / 33) {
-        registriEyeStateRecents = registriEyeStateRecents.slice(-windowMs / 33);
-      }
+    function catatFrameEyeState(statusMata, waktuMs = Date.now()) {
+      const tertutup = statusMata === "closed";
+      if (tertutup && mulaiTertutupMs === null) mulaiTertutupMs = waktuMs;
+      else if (!tertutup && mulaiTertutupMs !== null) mulaiTertutupMs = null;
+
+      registriEyeStateRecents.push({ state: statusMata, waktu: waktuMs });
+      const batas = waktuMs - KANTUK_CFG.windowFrameMs;
+      registriEyeStateRecents = registriEyeStateRecents.filter((s) => s.waktu >= batas);
+
       const perc = hitungPERCLOS(registriEyeStateRecents);
-      // Tentukan level berdasarkan persentase
-      let newLevel = "NORMAL";
-      if (perc >= KANTUK_CFG.percclosAmbang) {
-        // Mata tertutup terbanyak: cek durasi total tertutup
-        durasiTertutupTotalMs += 33; // approximasi 1 frame
-        if (durasiTertutupTotalMs >= KANTUK_CFG.minimalTertutupMs) {
-          newLevel = "WARN";
-        }
-      } else {
-        // Reset durasi total jika mata terbuka cukup
-        durasiTertutupTotalMs = 0;
-      }
-      updateLevelKantuk(newLevel);
+      const durasiTertutupMs = mulaiTertutupMs === null ? 0 : waktuMs - mulaiTertutupMs;
+      const alarm = perc >= KANTUK_CFG.percclosAlarmAmbang ||
+        durasiTertutupMs >= KANTUK_CFG.minimalAlarmTertutupMs;
+      const warn = perc >= KANTUK_CFG.percclosAmbang &&
+        durasiTertutupMs >= KANTUK_CFG.minimalTertutupMs;
+      updateLevelKantuk(alarm ? "ALARM" : warn ? "WARN" : "NORMAL");
     }
 
-    // === End Machin Kantuk ===
+    // === End State Deteksi Kantuk ===
     /** Callback status dari Pipeline → indikator UI + notifikasi ke server. */
     function terimaStatusKamera(status, pesan) {
       const indicator = document.getElementById('cam-indicator');
@@ -734,8 +773,8 @@
         threshold:hasil.ambangTutup,
         faceDetected:hasil.wajahTerdeteksi,
       });
-      // Catat frame status mata untuk deteksi kantuk (PERCLOS)
-      catatFrameEyeState(hasil.statusMata);
+      // Catat frame status mata untuk deteksi kantuk (PERCLOS) saat mode aktif.
+      if (modePengemudiAktif) catatFrameEyeState(hasil.statusMata);
       document.getElementById('frame-counter').textContent = hasil.seq;
 
       if (hasil.baselineEar !== null &&
@@ -787,11 +826,11 @@
     function bulat1(n) { return Math.round(n * 10) / 10; }
 
     function resetGauges() {
+      resetKantuk();
       updateLiveGauges({
         eyeState: 'open', ear: 0, yaw: 0, pitch: 0, roll: 0,
         expr: 'neutral', exprIcon: '😐', threshold: 0.20, faceDetected: true,
       });
-      document.getElementById('attention-badge').textContent = 'Siap';
       document.getElementById('frame-counter').textContent = '0';
       document.getElementById('calibration-status').textContent = 'Menunggu kamera';
       document.getElementById('calibration-bar').style.width = '0%';
@@ -863,13 +902,9 @@
       }
       const attDisplay = document.getElementById('attention-score-display');
       const attBar = document.getElementById('attention-bar');
-      const attBadge = document.getElementById('attention-badge');
       attDisplay.textContent = currentScore + '%';
       attBar.style.width = currentScore + '%';
-      attBadge.textContent = isFocused ? 'FOKUS' : 'TERGANGGU';
-      attBadge.className = isFocused
-        ? 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-        : 'text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30';
+      perbaruiStatusAtensi(isFocused);
     }
 
     // --- Dashboard Analytics ---
@@ -883,22 +918,27 @@
       if (startDate) params.set('start_date', startDate);
       if (endDate) params.set('end_date', endDate);
       const query = params.toString() ? '?' + params : '';
+
+      // Atribut stabil lebih aman daripada kelas Tailwind yang memuat "/".
+      const metricCards = document.querySelectorAll('[data-metric-card]');
+      const exprWrapper = document.getElementById('dash-expr-breakdown');
+      metricCards.forEach((el) => el.classList.add('skeleton'));
+      if (exprWrapper) exprWrapper.classList.add('skeleton');
+
+      const templateKosong = `
+        <div class="empty-state text-center py-8 text-slate-400">
+          <svg class="w-12 h-12 mx-auto text-slate-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3"></path>
+          </svg>
+          <p class="text-base font-medium">Belum ada data ekspresi</p>
+          <p class="text-xs text-slate-500">Ekspresi akan muncul setelah deteksi wajah selesai.</p>
+        </div>
+      `;
+
       try {
         const res = await fetch(`/api/v1/report/summary${query}`);
         if (!res.ok) throw new Error('Gagal memuat ringkasan');
         const data = await res.json();
-
-        // Show skeleton while rendering (optional: could show immediately with placeholder)
-        const metricCards = document.querySelectorAll('.glass.rounded-2xl.p-5.hover-lift.shadow-lg.shadow-cyan-500/5');
-        metricCards.forEach(el => el.classList.add('skeleton'));
-        const exprWrapper = document.getElementById('dash-expr-breakdown');
-        exprWrapper.classList.add('skeleton');
-
-        setTimeout(() => {
-          // Remove skeleton after data loads
-          metricCards.forEach(el => el.classList.remove('skeleton'));
-          exprWrapper.classList.remove('skeleton');
-        }, 800);
 
         document.getElementById('dash-total-sessions').textContent = data.total_sessions || 0;
         document.getElementById('dash-total-frames').textContent = data.total_frames || 0;
@@ -913,44 +953,32 @@
         document.getElementById('eye-squint-pct').textContent = (ep.squint || 0) + '%';
         document.getElementById('eye-squint-bar').style.width = (ep.squint || 0) + '%';
 
-        const exprLabelsIndo = Object.fromEntries(
-  Object.entries(EKSPRESI_LABEL).map(([k, v]) => [k, v])
-);
+        const mapExpresiKeLabel = (kunci) => EKSPRESI_LABEL[kunci] || kunci;
+        const entriEkspresi = Object.entries(data.expression_percentages || {});
 
-// Map kunci ekspresi dari API ke label Indonesia (fallback ke kunci jika tidak ditemukan)
-const mapExpresiKeLabel = (kunci) => EKSPRESI_LABEL[kunci] || kunci;
-
-if (data.expressions && Object.keys(data.expressions).length > 0) {
-          exprWrapper.innerHTML = Object.entries(data.expression_percentages || {})
-            .map(([k, pct]) => `
+        if (entriEkspresi.length === 0) {
+          if (exprWrapper) exprWrapper.innerHTML = templateKosong;
+        } else {
+          exprWrapper.innerHTML = entriEkspresi.map(([k, pct]) => {
+            const persen = Math.min(100, Math.max(0, Number(pct) || 0));
+            return `
               <div>
                 <div class="flex justify-between text-xs text-slate-300 mb-1">
-                  <span>${mapExpresiKeLabel(k)}</span>
-                  <span class="font-bold">${pct}%</span>
+                  <span>${escapeHtml(mapExpresiKeLabel(k))}</span>
+                  <span class="font-bold">${persen}%</span>
                 </div>
                 <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden">
-                  <div class="bg-blue-500 h-2 rounded-full" style="width: ${pct}%"></div>
+                  <div class="bg-blue-500 h-2 rounded-full" style="width: ${persen}%"></div>
                 </div>
               </div>
-            `).join('');
-        } else {
-          // Empty state: belum ada data ekspresi
-          exprWrapper.innerHTML = `
-            <div class="empty-state text-center py-8 text-slate-400">
-              <svg class="w-12 h-12 mx-auto text-slate-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3"></path>
-              </svg>
-              <p class="text-base font-medium">Belum ada data ekspresi</p>
-              <p class="text-xs text-slate-500">Ekspresi akan muncul setelah deteksi wajah selesai.</p>
-            </div>
-          `;
+            `;
+          }).join('');
         }
       } catch (e) {
         showToast((e instanceof Error) ? e.message : 'Gagal memuat ringkasan', true);
-        // Hide skeleton on error too
-        const metricCards = document.querySelectorAll('.glass.rounded-2xl.p-5.hover-lift.shadow-lg.shadow-cyan-500/5');
-        metricCards.forEach(el => el.classList.remove('skeleton'));
-        document.getElementById('dash-expr-breakdown').classList.remove('skeleton');
+      } finally {
+        metricCards.forEach((el) => el.classList.remove('skeleton'));
+        if (exprWrapper) exprWrapper.classList.remove('skeleton');
       }
     }
 
@@ -1122,22 +1150,23 @@ if (data.expressions && Object.keys(data.expressions).length > 0) {
       const label = document.getElementById('mode-pengemudi-label');
 
       if (modePengemudiAktif) {
-        btn.style.background = 'bg-rose-600';
-        btn.style.color = 'text-white';
+        btn.style.backgroundColor = '#e11d48';
+        btn.style.color = '#ffffff';
+        btn.classList.add('mode-driver-active');
         label.textContent = 'Pengemudi';
         badge.classList.remove('hidden');
         badge.textContent = 'AKTIF';
-        // Aktifkan pemantuan kantuk & tampilkan badge level
-        document.getElementById('face-tag').classList.add('rose-500/50', 'rose-400-text'); // visual cue
+        document.body.classList.add('mode-pengemudi');
+        resetKantuk();
         showToast('Mode Pengemudi aktif — sistem akan mendeteksi ketertutupan mata');
       } else {
-        btn.style.background = '';
+        btn.style.backgroundColor = '';
         btn.style.color = '';
+        btn.classList.remove('mode-driver-active');
         label.textContent = 'Mode';
         badge.classList.add('hidden');
-        // Matikan level kantuk
-        levelKantuk = "NORMAL";
-        perbaruiTampilanKantuk();
+        document.body.classList.remove('mode-pengemudi');
+        resetKantuk();
         showToast('Mode Pengemudi nonaktif');
       }
     }

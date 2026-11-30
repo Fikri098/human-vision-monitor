@@ -20,6 +20,10 @@
 | Template CSV | Tersedia di `research/r6/templates/` |
 | `scripts/evaluate_r6_agreement.py` | Tersedia |
 | `scripts/evaluate_r6.py` | Tersedia |
+| `scripts/r6_prepare.py` | Tersedia — membuat manifest & kerangka CSV tanpa menyalin video |
+| `scripts/r6_dry_run.py` | Tersedia — uji mekanisme evaluator dengan data sintetis |
+| `templates/consent_and_ethics.md` | Template **belum diisi**, bukan bukti consent |
+| `templates/protocol_decision.md` | Template **belum ditetapkan**, bukan ambang resmi |
 
 ## 3. Struktur file
 
@@ -38,7 +42,9 @@ research/r6/
 scripts/
 ├── r6_common.py                 # helper validasi CSV
 ├── evaluate_r6_agreement.py     # Cohen kappa + ICC(2,1)
-└── evaluate_r6.py               # akurasi, confusion matrix, MAE
+├── evaluate_r6.py               # akurasi, confusion matrix, MAE
+├── r6_prepare.py                # manifest 5 fps + kerangka CSV (tanpa piksel)
+└── r6_dry_run.py                # uji alur evaluator dengan data sintetis
 ```
 
 ## 4. Alur kerja
@@ -112,9 +118,42 @@ Kode keluar `evaluate_r6.py`: `0` = PASS, `1` = ambang gagal, `2` = data tidak v
 - [ ] `evaluate_r6.py` menghasilkan `PASS` dengan bukti JSON.
 - [ ] Bab pengujian skripsi diperbarui.
 
-## 9. Belum terselesaikan
+## 9. Jalan keluar mekanis (2026-11-30)
 
-- Klip 10 menit beranotasi dan sumber/izinnya.
-- Jumlah annotator, kualifikasi, dan status etika/consent.
+Status tetap **BLOCKED**, tetapi hambatan *teknis*-nya sudah disingkirkan. Yang tersisa adalah hambatan **data dan keputusan**, yang tidak boleh dikarang.
+
+### 9.1 Bila klip sudah tersedia di lokasi privat
+
+```bash
+python scripts/r6_prepare.py \
+  --clip-id clip01 \
+  --duration-seconds 600 \
+  --clip-file "/lokasi/privat/klip.mp4" \
+  --output ./r6_work/clip01
+```
+
+Perintah ini menghasilkan `frame_manifest.csv` (±3000 `item_id` stabil pada 5 fps), `assignment_register.csv`, dan kerangka `independent_labels.csv` / `ground_truth.csv` / `predictions.csv`. **Semua label masih kosong dan berstatus `draft`.** Hanya basename klip yang disimpan; path absolut dan piksel tidak pernah masuk repo. File yang sudah ada tidak ditimpa kecuali `--force`.
+
+### 9.2 Isi governance sebelum metrik diklaim
+
+- `research/r6/templates/consent_and_ethics.md` — consent, sumber, akses, retensi.
+- `research/r6/templates/protocol_decision.md` — ambang kappa/ICC dan tanda tangan guideline.
+
+Keduanya sengaja dikirim kosong. Mengisinya dengan angka rekaan akan mengubah `r6_dry_run.py` menjadi bukti palsu; itu dilarang.
+
+### 9.3 Uji bahwa evaluator masih bekerja
+
+```bash
+python scripts/r6_dry_run.py
+```
+
+Laporan berubah menjadi `status_pipeline: PASS` hanya jika kedua evaluator merespons seperti yang diharapkan pada data sintetis. Laporan itu memuat `data_sintetis: true` dan `boleh_dipakai_sebagai_bukti: false`, dan file CSV-nya dibuat di direktori sementara lalu dihapus. Ini **bukan** pengganti R6.
+
+## 10. Belum terselesaikan (butuh input nyata)
+
+- Klip 10 menit beranotasi dan sumber/izinnya — tidak ditemukan di repo maupun folder lokal yang diperiksa.
+- Dua annotator, kualifikasi, dan status etika/consent yang ditandatangani.
 - Penetapan ambang kappa/ICC oleh protokol (script sengaja tidak mengarangnya).
-- Pemilik penandatangan guideline.
+- Pemilik penandatangan guideline v0.1.
+
+Tidak ada angka akurasi, kappa, atau ICC produk yang boleh diklaim sebelum keempat item di atas terpenuhi.

@@ -19,11 +19,15 @@ Dibuat 2026-11-30 (UTC+07). Semua log di folder ini berasal dari **eksekusi nyat
 | `10_https_smoke.txt` | `https://hvm.local:8443`, sertifikat self-signed, cookie `Secure` | health/register/login/me/session/detection/summary/PDF → 200, **3 cookie Secure**, `HTTPS_SMOKE_PASS` | eksekusi 2026-11-30 |
 | `11_lighthouse_accessibility.md` | Ringkasan laporan Lighthouse aksesibilitas | **100/100** (target ≥ 80) | artefak laporan asli 2026-11-30T09:52:04Z |
 | `12_audit_dokumen.md` | Audit `.md` ↔ `.docx` | 5 pasangan selaras setelah regenerasi; 1 keputusan editorial terbuka | eksekusi 2026-11-30 |
+| `13_r6_pipeline_dry_run.md` | Uji mekanisme evaluator & generator kerangka R6 | `status_pipeline=PASS`, `status_r6=BLOCKED`, `boleh_dipakai_sebagai_bukti=false`; `r6_prepare` 100 item/20 detik + guard timpa | eksekusi 2026-11-30 |
+| `14_production_config_check.md` | Validasi Compose produksi | `config` exit 0, backend hanya loopback, DB/Redis tidak terekspos; deploy sungguhan **NOT RUN** | eksekusi 2026-11-30 |
+| `15_ios_prebuild.md` | Prebuild proyek iOS lewat WSL Linux | exit 0, `Info.plist` memuat izin kamera; build/runtime iOS **NOT RUN** | eksekusi 2026-11-30 |
+| `16_regresi_final.md` | Regresi setelah penambahan jalur R6/deploy/iOS | pytest **82 passed**, web 46, mobile 11, typecheck & lint exit 0 | eksekusi 2026-11-30 |
 
 ## Catatan jujur
 
 - **Android runtime:** bukti berupa catatan tertulis di `PENGUJIAN_DAN_VALIDASI.md` (login 200, 65 frame diproses/terkirim, `POST /api/v1/mobile/monitoring/frames` 200). Sesi ini **tidak** menjalankan ulang emulator, jadi tidak ada log emulator baru di folder ini.
-- **iOS runtime:** **NOT RUN** — memerlukan macOS/Xcode/perangkat iOS.
-- **Deploy produksi sungguhan:** **NOT RUN** — yang ada hanyalah simulasi HTTPS lokal dengan sertifikat self-signed.
-- **R6:** protokol dan evaluator siap, tetapi metriknya **BLOCKED** sampai klip beranotasi tersedia. Tidak ada angka akurasi/kappa di paket ini.
+- **iOS runtime:** **NOT RUN** — prebuild sudah berhasil, tetapi build/install/uji butuh macOS/Xcode/perangkat iOS.
+- **Deploy produksi sungguhan:** **NOT RUN** — paket deploy-ready sudah divalidasi, tetapi yang teruji tetap simulasi HTTPS lokal dengan sertifikat self-signed.
+- **R6:** jalur persiapan dan uji mekanisme evaluator sudah siap, tetapi metrik produk tetap **BLOCKED** sampai klip beranotasi, consent, annotator, dan ambang resmi tersedia. Angka pada bukti 13 berasal dari data sintetis dan ditandai bukan bukti akademik.
 - Artefak sementara (sertifikat, override Compose, webhook, script audit) berada di luar repo; klip mentah dan kredensial tidak pernah disimpan di sini.

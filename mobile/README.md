@@ -92,10 +92,14 @@ izin `CAMERA`, `INTERNET`, serta ABI yang diinginkan.
 - ✅ `npx expo prebuild` — manifest memuat `CAMERA`/`INTERNET`; cleartext hanya debug; `expo-system-ui` terpasang.
 - ✅ `gradlew assembleDebug --no-daemon --no-parallel` — **BUILD SUCCESSFUL in 20m 26s**, `EXIT_CODE=0` (log: `mobile/build-all-abis.log`).
 - ✅ APK: `com.blueprint.humanvisionmonitor`, versionCode 1 / versionName 0.1.0, minSdk 24, targetSdk 36, compileSdk 37, `native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'`, 315.261.789 byte.
-- ⏳ **Uji runtime tertunda** — `adb devices` kosong; alur login Bearer, izin kamera, deteksi, upload batch, alarm/ack, dan riwayat belum diuji pada perangkat/emulator. Jangan menyatakan release-ready sebelum uji tersebut.
+- ✅ **Uji runtime emulator (2026-11-29)** — login `POST /api/v1/auth/mobile/login` 200, 65 frame diproses/terkirim, `POST /api/v1/mobile/monitoring/frames` 200. Catatan tertulis ada di `PENGUJIAN_DAN_VALIDASI.md`; tidak ada log emulator baru pada sesi berikutnya.
+
+## iOS (menyusul)
+
+Konfigurasi iOS (`bundleIdentifier`, izin kamera, URL scheme) sudah ditambahkan di `app.json` dan proyek native berhasil di-prebuild dari WSL Linux. Build dan runtime iOS tetap **NOT RUN** karena memerlukan macOS/Xcode/perangkat. Prosedur lengkap ada di `docs/ios_build.md`.
 
 ## Cakupan berikutnya
 
-- Admin, ekspor PDF, dan iOS belum termasuk MVP ini; iOS direncanakan menyusul.
+- Admin dan ekspor PDF sudah tersedia di web; iOS menyusul sesuai `docs/ios_build.md`.
 - Dokumen `README.md`, `PRD.md`, `SRS.md`, `PRD.docx`, `SRS.docx`, dan
   `Software_Architecture_Document.docx` telah diselaraskan dengan hasil final.

@@ -1,0 +1,30 @@
+name: iOS compile check (manual)
+
+# Hanya workflow_dispatch: TIDAK pernah berjalan otomatis dan belum pernah
+# di-trigger. Runner macOS termasuk layanan berbayar; minta izin eksplisit
+# pemilik sebelum menjalankan workflow ini. Hasilnya hanya kompilasi, bukan
+# uji runtime di perangkat.
+on:
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --prefix mobile --ignore-scripts --no-audit --no-fund
+      - name: Hasilkan proyek iOS
+        run: cd mobile && npx expo prebuild --platform ios --no-install
+      - name: Pasang pods
+        run: cd mobile/ios && pod install
+      - name: Kompilasi simulator tanpa penandatanganan
+        run: |
+          xcodebuild -workspace mobile/ios/HumanVisionMonitor.xcworkspace \
+            -scheme HumanVisionMonitor -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build

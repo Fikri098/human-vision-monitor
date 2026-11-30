@@ -1,0 +1,32 @@
+# Override produksi. Pakai BERSAMA docker-compose.yml:
+#   docker compose --env-file /etc/hvm/hvm.env \
+#     -f docker-compose.yml -f deploy/docker-compose.prod.yml config --quiet
+#
+# Tag YAML `!reset` / `!override` memerlukan Docker Compose >= 2.24. Tag ini
+# dipakai supaya port database dan Redis benar-benar tidak terekspos ke host,
+# dan backend hanya bind ke loopback.
+services:
+  redis:
+    ports: !reset []
+
+  db:
+    ports: !reset []
+
+  backend:
+    # Hanya reverse proxy di host yang boleh menjangkau backend.
+    # `!override` mengganti seluruh daftar port, bukan menambahinya.
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    environment:
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY wajib diisi di file env produksi}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:?TRUSTED_PROXIES wajib diisi bila ada reverse proxy}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hvm_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi}@db:5432/${POSTGRES_DB:-hvm_db}
+      RATE_LIMIT_BACKEND: redis
+      REDIS_URL: redis://redis:6379/0
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_MINUTES: ${REFRESH_TOKEN_EXPIRE_MINUTES:-1440}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      CLEANUP_INTERVAL_SECONDS: ${CLEANUP_INTERVAL_SECONDS:-86400}

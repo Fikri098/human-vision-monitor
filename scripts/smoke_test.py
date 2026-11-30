@@ -1,6 +1,22 @@
-import json, urllib.request, urllib.error
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
 
-BASE = "http://127.0.0.1:8000"
+# Bisa diarahkan ke deploy produksi:
+#   python scripts/smoke_test.py https://domain.example
+BASE = (
+    sys.argv[1]
+    if len(sys.argv) > 1
+    else os.getenv("SMOKE_BASE_URL", "http://127.0.0.1:8000")
+).rstrip("/")
+if BASE.startswith("http://") and not any(
+    host in BASE for host in ("127.0.0.1", "localhost")
+):
+    print(
+        "PERINGATAN: smoke lintas jaringan memakai HTTP, bukan HTTPS.", file=sys.stderr
+    )
 
 
 def req(method, path, data=None, cookies=None, headers=None):
@@ -28,18 +44,26 @@ def main():
 
     # register
     import time as _t
+
     uname = "smokeuser" + str(int(_t.time()))
-    st, body, sc = req("POST", "/api/v1/auth/register", {"username": uname, "email": uname + "@x.com", "password": "password123"})
+    st, body, _sc = req(
+        "POST",
+        "/api/v1/auth/register",
+        {"username": uname, "email": uname + "@x.com", "password": "password123"},
+    )
     print("register:", st, body)
     assert st == 201
 
     # login
-    st, body, sc = req("POST", "/api/v1/auth/login", {"identifier": uname, "password": "password123"})
+    st, body, _sc = req(
+        "POST", "/api/v1/auth/login", {"identifier": uname, "password": "password123"}
+    )
     print("login:", st, body)
     assert st == 200
-    # extract cookies
-    # login response sets cookies; urllib doesn't store. Use a cookie jar manually via headers from sc? sc only one. Let's use http.cookiejar.
-    import http.cookiejar, urllib.request
+    # Cookie tidak disimpan otomatis oleh urllib; pakai CookieJar untuk request berikutnya.
+    import http.cookiejar
+    import urllib.request
+
     cj = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
 
@@ -58,7 +82,9 @@ def main():
             return e.code, e.read().decode()
 
     # login with cookie jar
-    st, body = r2("POST", "/api/v1/auth/login", {"identifier": uname, "password": "password123"})
+    st, body = r2(
+        "POST", "/api/v1/auth/login", {"identifier": uname, "password": "password123"}
+    )
     print("login2:", st)
     assert st == 200
 
@@ -75,7 +101,19 @@ def main():
     sid = sess["id"]
 
     # submit detection
-    st, body = r2("POST", "/api/v1/detection-results", {"session_id": sid, "frame_seq": 0, "eye_state": "open", "eye_aspect_ratio": 0.3, "expression": "neutral", "head_pose": {"yaw": 1.0, "pitch": 1.0, "roll": 0.0}, "face_detected": True})
+    st, body = r2(
+        "POST",
+        "/api/v1/detection-results",
+        {
+            "session_id": sid,
+            "frame_seq": 0,
+            "eye_state": "open",
+            "eye_aspect_ratio": 0.3,
+            "expression": "neutral",
+            "head_pose": {"yaw": 1.0, "pitch": 1.0, "roll": 0.0},
+            "face_detected": True,
+        },
+    )
     print("submit_detection:", st, body)
     assert st == 200
 

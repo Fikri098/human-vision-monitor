@@ -164,14 +164,15 @@ produksi wajib HTTPS. Build tidak memakai EAS/cloud service.
 `npm run typecheck` lulus, dan `assembleDebug` sukses untuk **4 ABI**
 (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) dengan izin `CAMERA` + `INTERNET`.
 APK debug terverifikasi: `com.blueprint.humanvisionmonitor`, versionName 0.1.0,
-minSdk 24, targetSdk 36. **Uji runtime pada perangkat/emulator masih tertunda**
-(login Bearer, izin kamera, deteksi, upload batch, alarm/ack, riwayat).
+minSdk 24, targetSdk 36. Uji runtime emulator sudah PASS (login Bearer, 65 frame
+terkirim, upload batch 200); rincian ada di `PENGUJIAN_DAN_VALIDASI.md`.
 
 Pada Windows dengan workspace ber-path panjang/Application Control, plugin
 `mobile/plugins/withLongPathNinja.js` dan `withSdkAapt2.js` menyuntik ninja
 1.12.1 vendored serta mengarahkan AGP ke `aapt2.exe` Android SDK. Detail ada di
-`mobile/README.md`. Cakupan mobile belum mencakup admin, ekspor PDF, dan iOS
-(direncanakan menyusul).
+`mobile/README.md`. Admin dan ekspor PDF tersedia di web; iOS menyusul —
+konfigurasi dan prebuild sudah siap, build/runtime menunggu macOS/Xcode
+(`docs/ios_build.md`).
 
 ### 5. Pengujian Otomatis
 
@@ -241,11 +242,15 @@ python scripts/evaluate_r6.py research/r6/ground_truth.csv \
 
 Kedua script memakai Python standard library. `evaluate_r6.py`: exit `0` PASS, `1` ambang gagal, `2` data tidak valid. Kode `not_detected` hanya untuk prediksi; `unknown` hanya untuk frame tanpa wajah. Klip mentah tidak disimpan di repo. Detail lengkap: `research/r6/README.md`.
 
+Jalur persiapan tersedia: `python scripts/r6_prepare.py --clip-id clip01 --output ./r6_work/clip01` membuat manifest 5 fps dan kerangka CSV tanpa label; `python scripts/r6_dry_run.py` menguji evaluator dengan data sintetis yang ditandai bukan bukti akademik. Template consent dan keputusan ambang ada di `research/r6/templates/` dan sengaja kosong.
+
 ---
 
 ## Deployment Menggunakan Docker Compose
 
-Sistem menyediakan konfigurasi multi-kontainer dengan PostgreSQL 15:
+Sistem menyediakan konfigurasi multi-kontainer dengan PostgreSQL 15. Untuk
+deploy produksi (belum dijalankan), paket siap ada di `deploy/README.md` —
+override Compose, template env, Nginx, backup, dan rollback:
 
 ```bash
 # Build dan jalankan seluruh layanan

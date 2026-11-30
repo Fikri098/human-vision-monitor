@@ -6,9 +6,17 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
+    "scheme": "hvm",
     "android": {
       "package": "com.blueprint.humanvisionmonitor",
       "permissions": ["android.permission.CAMERA"]
+    },
+    "ios": {
+      "bundleIdentifier": "com.blueprint.humanvisionmonitor",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Kamera digunakan untuk mendeteksi kondisi mata dan mengukur tingkat kantuk secara lokal di perangkat. Gambar dan video tidak disimpan atau dikirim."
+      }
     },
     "plugins": [
       "expo-router",

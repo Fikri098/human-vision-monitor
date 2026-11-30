@@ -64,7 +64,7 @@ black --check api app tests
 
 ### Paket bukti (2026-11-30)
 - Log hasil eksekusi nyata dikumpulkan di `docs/bukti/` dan diindeks di `docs/bukti/README.md`: baseline Git, pytest backend (76 passed), web (46), mobile (11), typecheck, Ruff/Black, smoke Compose, backup/restore, alert webhook, HTTPS smoke, ringkasan Lighthouse 100/100, serta audit `.md` ↔ `.docx`.
-- `PENGUJIAN_DAN_VALIDASI.docx` dan `Testing_Strategy.docx` belum tersinkron dengan `.md`; temuan dan tindak lanjutnya tercatat di `docs/bukti/12_audit_dokumen.md` (masuk Fase 2).
+- `PENGUJIAN_DAN_VALIDASI.docx` telah diregenerasi dari `.md`, dan `Testing_Strategy.docx` mendapat lampiran R6; keduanya sudah sinkron pada penanda kunci. Rincian audit ada di `docs/bukti/12_audit_dokumen.md`. Keputusan editorial tentang `Software_Requirement_Specification.docx` masih terbuka.
 - Android runtime tetap menjadi catatan tertulis dari sesi sebelumnya; tidak ada log emulator baru pada sesi ini. iOS dan deploy produksi sungguhan tetap **NOT RUN**.
 
 ### Kesiapan R6 (2026-11-30)

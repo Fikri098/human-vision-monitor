@@ -18,7 +18,7 @@ Dibuat 2026-11-30 (UTC+07). Semua log di folder ini berasal dari **eksekusi nyat
 | `09_alert_webhook.txt` | 5xx buatan + webhook lokal di container | 500 `SERVER_ERROR`; payload hanya `method`, `path`, tipe error, timestamp; **PASS** | eksekusi 2026-11-30 |
 | `10_https_smoke.txt` | `https://hvm.local:8443`, sertifikat self-signed, cookie `Secure` | health/register/login/me/session/detection/summary/PDF → 200, **3 cookie Secure**, `HTTPS_SMOKE_PASS` | eksekusi 2026-11-30 |
 | `11_lighthouse_accessibility.md` | Ringkasan laporan Lighthouse aksesibilitas | **100/100** (target ≥ 80) | artefak laporan asli 2026-11-30T09:52:04Z |
-| `12_audit_dokumen.md` | Audit `.md` ↔ `.docx` | 3 pasangan selaras, 2 perlu sinkronisasi | eksekusi 2026-11-30 |
+| `12_audit_dokumen.md` | Audit `.md` ↔ `.docx` | 5 pasangan selaras setelah regenerasi; 1 keputusan editorial terbuka | eksekusi 2026-11-30 |
 
 ## Catatan jujur
 

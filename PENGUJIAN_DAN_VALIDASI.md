@@ -49,7 +49,11 @@ black --check api app tests
 - **Compose + PostgreSQL — PASS:** `hvm_backend` healthy, `GET /health` 200, register 201, mobile login 200 (token ada), buat sesi 200, event drowsiness 200, ACK 200, summary 200 (`total_events=1`).
 - **Android (emulator x86_64) — PASS:** login via `POST /api/v1/auth/mobile/login` 200, layar monitor render tanpa redbox worklets, tombol “Mulai monitoring” aktif, 65 frame diproses dan terkirim (`POST /api/v1/mobile/monitoring/frames` 200); tidak ada error `FaceDetector` maupun `Worklets` setelah perbaikan `pixelFormat: "yuv"` dan `scheduleOnRN`.
 - **Fail-fast produksi — PASS:** `APP_ENV=production` tanpa konfigurasi valid menaikkan `KonfigurasiProduksiInvalid` dan uvicorn keluar dengan kode 3.
-- **Catatan:** APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. HTTPS produksi, backup/restore, alert 5xx, deploy produksi, akurasi R6/ground truth, iOS runtime, dan Lighthouse ulang belum dijalankan (di luar lingkungan smoke).
+
+### Smoke lanjutan (2026-11-30)
+- **Web cookie (`scripts/smoke_test.py`) — PASS:** dijalankan di dalam container Compose (host Python tidak dapat memuat `pydantic_core` karena kebijakan Application Control). Hasil: `/health` 200, register 201, login web 200, `/auth/me` 200, buat sesi 200, submit deteksi 200, summary 200, ekspor PDF 200 (`application/pdf`, 2376 byte), settings 200, `/api/v1/health` 200.
+- **Backup/restore PostgreSQL lokal — PASS:** `pg_dump -Fc` lalu `pg_restore` ke database sementara `hvm_restore_test`. `alembic_version` dan jumlah baris pada 8 tabel identik (`p1q2r3s4t5u6|2|2|1|1|0|0|0`); database sementara dan file dump dihapus setelah verifikasi. Ini menguji prosedur, bukan lingkungan produksi.
+- **Catatan:** APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. Lighthouse ulang **NOT RUN** (paket Lighthouse tidak terpasang dan belum ada lingkungan pengukuran browser yang stabil). HTTPS produksi, alert 5xx, deploy produksi, akurasi R6/ground truth, dan iOS runtime tetap **NOT RUN** karena memerlukan izin/infrastruktur di luar lingkungan smoke lokal.
 
 ---
 *Perbarui setelah setiap perubahan signifikan.*

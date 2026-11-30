@@ -78,6 +78,7 @@ TRUSTED_PROXIES = tuple(
     item.strip() for item in os.getenv("TRUSTED_PROXIES", "").split(",") if item.strip()
 )
 
+
 class KonfigurasiProduksiInvalid(RuntimeError):
     """Konfigurasi produksi tidak memenuhi syarat minimum keamanan."""
 

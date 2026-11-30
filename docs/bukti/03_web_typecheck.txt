@@ -1,0 +1,4 @@
+
+> blueprint-humanvisionmonitor@1.0.0 typecheck
+> tsc --noEmit --project frontend/tsconfig.json
+

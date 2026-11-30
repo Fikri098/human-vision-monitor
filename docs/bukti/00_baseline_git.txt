@@ -1,0 +1,6 @@
+﻿status: ## main...origin/main  M api/core.py ?? docs/
+local_head: 00fd682931cc116128b856a87307d5d1688d1313
+origin_main: 00fd682931cc116128b856a87307d5d1688d1313
+local_tree: 2f8c72cfb75123a807e0a7ff119b8197029ec908
+commit: 00fd682931cc116128b856a87307d5d1688d1313 Siapkan protokol dan evaluator R6; status BLOCKED menunggu klip anotasi
+generated_at: 2026-11-30T18:10:36.1322890+07:00

@@ -1,0 +1,23 @@
+
+> hvm-mobile@0.1.0 test
+> tsc -p tsconfig.test.json && node --test .test-build/vision/__tests__/*.test.js
+
+✔ engine menghasilkan frame metrik tanpa data mentah (10.7133ms)
+✔ wajah tidak terdeteksi tidak dihitung sebagai mata tertutup (0.8113ms)
+✔ sequence dapat diselaraskan dengan server (1.4579ms)
+✔ probabilitas mata diambil dari nilai terkecil (2.5701ms)
+✔ histeresis menahan status closed sampai mata benar-benar terbuka (0.609ms)
+✔ data tidak valid tidak mengubah status terakhir (0.2712ms)
+✔ PERCLOS >= 50% langsung memicu ALARM (3.9635ms)
+✔ WARN memerlukan PERCLOS dan durasi tertutup secara bersamaan (2.1241ms)
+✔ cooldown 5 detik menahan pengulangan level yang sama (3.9665ms)
+✔ eskalasi WARN ke ALARM tidak menunggu cooldown (4.3953ms)
+✔ reset menghapus jendela dan status episode (2.8518ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 247.0015

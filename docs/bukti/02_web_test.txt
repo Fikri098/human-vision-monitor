@@ -1,0 +1,80 @@
+
+> blueprint-humanvisionmonitor@1.0.0 test
+> tsc --outDir .test-build --rootDir . --target ES2022 --module commonjs --lib ES2022,DOM --types node --skipLibCheck tests/vision.test.ts && node --test .test-build/tests/vision.test.js
+
+▶ ear: perhitungan EAR
+  ✔ mengembalikan null bila landmark mata tidak lengkap (2.6746ms)
+  ✔ menghitung EAR = (vertikal1 + vertikal2) / (2 * horizontal) (1.3179ms)
+  ✔ mata tertutup memberi EAR mendekati nol (0.4639ms)
+  ✔ mata terbuka lebar memberi EAR besar (0.4079ms)
+  ✔ hitungEAR memakai rata-rata kedua mata (0.7643ms)
+  ✔ hitungEAR mengembalikan null ketika tidak ada mata terbaca (0.3968ms)
+✔ ear: perhitungan EAR (10.4045ms)
+▶ ear: ambang adaptif
+  ✔ ambang tutup = baseline * 0.8 (SAD 3.1.4) (0.456ms)
+  ✔ ambang tidak turun di bawah earMinimum (0.3365ms)
+✔ ear: ambang adaptif (1.2003ms)
+▶ ear: histeresis KlasifikasiMata
+  ✔ satu frame tertutup belum cukup untuk menutup status (1.8009ms)
+  ✔ dua frame berturut-turut menutup status (0.4484ms)
+  ✔ berkedip sesaat tidak menutup mata (0.3031ms)
+  ✔ EAR di zona transisi setelah tertutup menjadi squint, bukan berkedip (0.2135ms)
+  ✔ reset mengembalikan state ke awal (0.1718ms)
+✔ ear: histeresis KlasifikasiMata (3.5191ms)
+▶ ear: KalibrasiEar
+  ✔ baseline tetap null selama jendela kalibrasi berjalan (0.737ms)
+  ✔ baseline memakai median, tahan terhadap sampel ekstrem (0.548ms)
+  ✔ baseline terkunci tidak berubah pada frame berikutnya (0.2675ms)
+  ✔ sampel di luar rentang wajar dibuang (0.1683ms)
+  ✔ tanpa sampel valid, baseline tetap terkunci di nilai tengah (0.2868ms)
+  ✔ progres bergerak dari 0 ke 1 lalu stabil (0.3141ms)
+✔ ear: KalibrasiEar (2.7664ms)
+▶ headpose: ruang persegi
+  ✔ menskala x dengan rasio aspek dan tidak menyentuh y (1.8017ms)
+  ✔ meng-clamp rasio aspek tidak wajar agar tidak mendistorsi roll (0.6917ms)
+✔ headpose: ruang persegi (2.7637ms)
+▶ headpose: hitungMetrik
+  ✔ mengembalikan null bila landmark wajib hilang (0.7631ms)
+  ✔ roll = 0 pada wajah datar (3.5664ms)
+  ✔ yaw = 0 pada wajah datar (1.9572ms)
+  ✔ yawMetrik bertanda sama dengan arah yaw input (0.564ms)
+✔ headpose: hitungMetrik (7.6829ms)
+▶ headpose: EstimatorKepala pada landmark sintetis
+  ✔ roll eksak untuk landmark yang konsisten (14.5665ms)
+  ✔ roll eksak pada yaw saja (pitch = 0) (3.5549ms)
+  ✔ roll bergeser ketika yaw dan pitch digabung (batasan geometri 2 titik) (2.9458ms)
+  ✔ yaw mengikuti arah dan besar yang benar (1.656ms)
+  ✔ pitch positif berarti mendongak (ambang +15/-10) (0.6454ms)
+  ✔ posisi netral menghasilkan orientasi mendekati nol (0.8851ms)
+  ✔ ringkasanåŒºåˆ† ambang sesuai SAD 3.1.3 (0.3834ms)
+  ✔ arahMenoleh menandai kiri/kanan hanya di luar ambang (0.2781ms)
+  ✔ diLuarAmbang mencerminkan ringkasan (0.1773ms)
+✔ headpose: EstimatorKepala pada landmark sintetis (25.9938ms)
+▶ expression: metrik
+  ✔ mengembalikan null bila landmark ekspresi tidak lengkap (0.4503ms)
+  ✔ metrik terhitung pada wajah lengkap (0.1664ms)
+✔ expression: metrik (0.7058ms)
+▶ expression: klasifikasi dengan baseline
+  ✔ selama kalibrasi selalu mengembalikan neutral (0.2566ms)
+  ✔ klasifikasi null bila metrik null (0.2859ms)
+  ✔ mulut lebar + sudut terangkat = senyum (0.2948ms)
+  ✔ alis terangkat + mulut terbuka = terkejut (0.0893ms)
+  ✔ alis turun + mulut tertutup = kesal (0.086ms)
+  ✔ tidak ada aturan terpenuhi = neutral (0.0698ms)
+  ✔ senyum menang ketika beberapa aturan terpenuhi sekaligus (0.1049ms)
+✔ expression: klasifikasi dengan baseline (1.3648ms)
+▶ cv validation: MAE pada landmark sintetis
+  ✔ MAE yaw <= 10 derajat (1.2574ms)
+  ✔ EAR threshold memisahkan mata terbuka vs tertutup (0.6837ms)
+✔ cv validation: MAE pada landmark sintetis (2.1976ms)
+▶ integrasi: alur nilai minimum
+  ✔ urutan nilai yang dipakai pipeline konsisten antar modul (0.7557ms)
+✔ integrasi: alur nilai minimum (1.0117ms)
+ℹ tests 46
+ℹ suites 11
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 388.3045

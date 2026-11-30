@@ -1,0 +1,3 @@
+﻿trigger: status: 500 code: SERVER_ERROR
+payload: {"status":"error","code":"SERVER_ERROR","method":"GET","path":"/boom","error":"RuntimeError","timestamp":"2026-11-30T11:09:24.374482+00:00"}
+RESULT: PASS

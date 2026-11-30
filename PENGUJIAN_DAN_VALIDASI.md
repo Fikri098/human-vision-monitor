@@ -12,7 +12,7 @@ Dokumen pendukung sidang tugas akhir. Memuat strategi pengujian, perintah, cakup
 - **Token refresh:** `tests/test_refresh_token.py`.
 - **Kontrak error:** `tests/test_error_contract.py`.
 - **Aset frontend:** `tests/test_frontend_assets.py`.
-- **Validasi akurasi CV (R6):** klip 10 menit beranotasi; target eye state ≥90%, MAE yaw/pitch ≤10° (prosedur di README).
+- **Validasi akurasi CV (R6):** **BLOCKED** — klip 10 menit beranotasi belum tersedia; protokol/codebook/template dan script evaluasi sudah siap. Target eye state ≥90%, MAE yaw/pitch ≤10° (`research/r6/README.md`).
 
 ## 2. Perintah
 ```bash
@@ -38,7 +38,7 @@ black --check api app tests
 - Privasi: tidak ada gambar/video mentah tersimpan.
 
 ## 5. Hasil Terakhir
-- pytest: 65 passed, 0 skipped (termasuk 8 test regresi P0, 1 test integritas skema drowsiness, 1 test file migrasi tidak terkena `.gitignore`, dan 2 test alert 5xx).
+- pytest: 76 passed, 0 skipped (termasuk 8 test regresi P0, 1 test integritas skema drowsiness, 1 test file migrasi tidak terkena `.gitignore`, 2 test alert 5xx, dan 11 test regresi aset R6).
 - npm test (web): 46 passed.
 - npm test (mobile): 11 passed.
 - typecheck: lulus (web & mobile).
@@ -60,7 +60,13 @@ black --check api app tests
 - **HTTPS — PASS (simulasi):** backend Compose dijalankan dengan `APP_ENV=production`, `SECRET_KEY` acak unik, `COOKIE_SECURE=true`, `DATABASE_URL` PostgreSQL, sertifikat self-signed `hvm.local`, dan healthcheck HTTPS; fail-fast produksi terpenuhi dan container sehat.
 - **Smoke HTTPS — PASS:** `https://hvm.local:8443` (resolver lokal) menghasilkan health 200, register 201, login 200 dengan **3 cookie `Secure`**, `/auth/me` 200, buat sesi 200, submit deteksi 200, summary 200, dan ekspor PDF 200 (`application/pdf`).
 - **Alert webhook end-to-end — PASS:** 5xx buatan tetap mengembalikan `SERVER_ERROR` ke klien; webhook menerima payload berisi `method`, `path`, tipe exception, dan timestamp saja—tanpa pesan error rahasia.
-- **Catatan:** simulasi ini memakai sertifikat self-signed dan host lokal, bukan deploy produksi sungguhan. APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. Deploy produksi, akurasi R6/ground truth, dan iOS runtime tetap **NOT RUN** karena memerlukan infrastruktur/perangkat di luar lingkungan smoke lokal.
+- **Catatan:** simulasi ini memakai sertifikat self-signed dan host lokal, bukan deploy produksi sungguhan. APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. Deploy produksi dan iOS runtime tetap **NOT RUN** karena memerlukan infrastruktur/perangkat di luar lingkungan smoke lokal.
+
+### Kesiapan R6 (2026-11-30)
+- **Aset — PASS (siap pakai):** `research/r6/research_brief.md`, `annotation_guideline.md` v0.1, `codebook.csv`, lima template CSV, dan checklist QC dibuat tanpa mengarang klip, annotator, consent, atau ambang kappa/ICC.
+- **Script — PASS (smoke):** `scripts/r6_common.py`, `evaluate_r6_agreement.py`, dan `evaluate_r6.py` dijalankan pada fixture sintetis 13 frame (12 wajah + 1 tanpa wajah). Agreement: kappa 1,0 / ICC 1,0 / status `QC_REQUIRED`; akurasi: 100% / MAE yaw-pitch 1,0° / 1 frame dikecualikan / status `PASS`. Fixture ada di luar repo dan bukan data penelitian.
+- **Regresi — PASS:** 11 test baru di `tests/test_r6_evaluation.py` mencakup skema CSV, confusion matrix, MAE, pengecualian tanpa wajah, kode keluar 0/1/2, Cohen kappa, dan ICC(2,1).
+- **Status akhir R6 — BLOCKED:** metrik nyata belum bisa dihitung sampai klip beranotasi, identitas/consent annotator, guideline yang disetujui, dan ambang kappa/ICC resmi tersedia. Tidak ada angka akurasi penelitian yang diklaim saat ini.
 
 ---
 *Perbarui setelah setiap perubahan signifikan.*

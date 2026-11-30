@@ -213,13 +213,33 @@ Setelah itu, buka `http://127.0.0.1:8000/admin` dan masuk dengan akun tersebut. 
 Tombol **Masuk** dan **Daftar** pada bagian kanan atas sudah terhubung ke API. Cookie auth disimpan HttpOnly oleh server; klien tidak menyimpan token di `localStorage`. Bila access token kedaluwarsa, klien mencoba `POST /api/v1/auth/refresh` sekali sebelum meminta login ulang. Pesan galat ditampilkan dari field `message` kontrak error API.
 
 ### Validasi Akurasi Sensor (CV) — R6
-Pengujian akurasi detektor terhadap ground truth (Testing_Strategy 3.5):
-1. Rekam klip 10 menit dengan pencahayaan ≥200 lux, jarak 50–70 cm, satu wajah.
-2. Anotasi ground truth: status mata (open/closed/squint), yaw, pitch per frame (sampel 5 fps).
-3. Jalankan pipeline, ekspor hasil deteksi, bandingkan:
+
+**Status: BLOCKED.** Protokol, codebook, template CSV, dan script evaluasi sudah siap; metrik akhir menunggu klip 10 menit beranotasi yang belum tersedia. Tidak ada angka akurasi/kappa yang dipublikasikan sebelum data ada.
+
+Aset tersedia di `research/r6/` (`research_brief.md`, `annotation_guideline.md`, `codebook.csv`, `templates/`) dan `scripts/` (`r6_common.py`, `evaluate_r6_agreement.py`, `evaluate_r6.py`).
+
+Prosedur (Testing_Strategy 3.5):
+1. Rekam klip 10 menit dengan pencahayaan ≥200 lux, jarak 50–70 cm, satu wajah, dengan consent/etika tercatat.
+2. Pilot 30–50 frame oleh 2 annotator independen → hitung kesepakatan → revisi guideline → kalibrasi ulang sebelum produksi.
+3. Anotasi ground truth: `eye_state` (open/closed/squint), yaw, pitch per frame (sampel 5 fps). Dua annotator per item, label independen immutable; adjudikasi dicatat terpisah.
+4. Jalankan pipeline, ekspor prediksi dengan `item_id` identik, lalu bandingkan:
    - Eye state accuracy ≥ 90% (confusion matrix).
    - MAE yaw ≤ 10°, MAE pitch ≤ 10°.
-4. Dokumentasikan hasil pada bab pengujian skripsi.
+5. Dokumentasikan hasil pada bab pengujian skripsi.
+
+Konvensi sudut mengikuti `frontend/vision/headpose.ts`: yaw positif = menoleh ke kanan gambar; pitch positif = mendongak. Keduanya dalam derajat.
+
+```bash
+# Kesepakatan annotator (tanpa ambang → QC_REQUIRED; ambang harus dari protokol resmi)
+python scripts/evaluate_r6_agreement.py research/r6/labels_independent.csv \
+  --output research/r6/agreement_report.json
+
+# Akurasi detektor
+python scripts/evaluate_r6.py research/r6/ground_truth.csv \
+  research/r6/predictions.csv --output research/r6/accuracy_report.json
+```
+
+Kedua script memakai Python standard library. `evaluate_r6.py`: exit `0` PASS, `1` ambang gagal, `2` data tidak valid. Kode `not_detected` hanya untuk prediksi; `unknown` hanya untuk frame tanpa wajah. Klip mentah tidak disimpan di repo. Detail lengkap: `research/r6/README.md`.
 
 ---
 

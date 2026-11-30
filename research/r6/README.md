@@ -1,6 +1,6 @@
 # R6 — Validasi Akurasi Sensor Visual
 
-**Status: BLOCKED.** Protokol, codebook, template, dan script evaluasi sudah siap. Eksekusi metrik menunggu klip 10 menit beranotasi yang belum tersedia di repositori.
+**Status: SIAP — MENUNGGU INPUT.** Protokol, codebook, template, dan script evaluasi sudah siap. Eksekusi metrik menunggu klip 10 menit beranotasi yang belum tersedia di repositori.
 
 ## 1. Ruang lingkup dan asumsi
 
@@ -120,7 +120,7 @@ Kode keluar `evaluate_r6.py`: `0` = PASS, `1` = ambang gagal, `2` = data tidak v
 
 ## 9. Jalan keluar mekanis (2026-11-30)
 
-Status tetap **BLOCKED**, tetapi hambatan *teknis*-nya sudah disingkirkan. Yang tersisa adalah hambatan **data dan keputusan**, yang tidak boleh dikarang.
+Status tetap **SIAP — MENUNGGU INPUT**, tetapi hambatan *teknis*-nya sudah disingkirkan. Label ini berarti mekanisme siap, **bukan PASS**. Yang tersisa adalah hambatan **data dan keputusan**, yang tidak boleh dikarang.
 
 ### 9.1 Bila klip sudah tersedia di lokasi privat
 

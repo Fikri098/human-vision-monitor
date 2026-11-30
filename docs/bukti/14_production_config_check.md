@@ -26,8 +26,8 @@ Hasil: **exit `0`**. Konfigurasi tergabung valid, dengan nilai penting:
 
 ## Yang belum dijalankan
 
-- Deploy ke host/publik: **NOT RUN** — belum ada host, DNS, sertifikat CA, dan webhook produksi asli.
+- Deploy ke host/publik: **SIAP — MENUNGGU INPUT** — belum ada host, DNS, sertifikat CA, dan webhook produksi asli.
 - Validasi `nginx -t` terhadap `deploy/nginx.conf.example`: **belum** karena nginx tidak berjalan di lingkungan ini; path sertifikat masih placeholder.
 - Backup produksi via `deploy/backup.sh`: **belum**; hanya sintaks shell yang diperiksa. Gambaran nyata backup/restore ada di `docs/bukti/08_backup_restore.txt` (Compose + PostgreSQL lokal).
 
-Status produksi tetap **NOT RUN** sampai gate di `deploy/README.md` terpenuhi.
+Status produksi tetap **SIAP — MENUNGGU INPUT** sampai gate di `deploy/README.md` terpenuhi.

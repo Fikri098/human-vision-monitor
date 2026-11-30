@@ -32,4 +32,4 @@
 
 ## Gate
 
-R6 tetap **BLOCKED** selama tabel di atas belum terisi dan belum ditandatangani. `r6_prepare.py` sengaja tidak mengisi file ini.
+R6 tetap **SIAP — MENUNGGU INPUT** selama tabel di atas belum terisi dan belum ditandatangani. `r6_prepare.py` sengaja tidak mengisi file ini.

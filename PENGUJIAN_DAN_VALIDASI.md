@@ -12,7 +12,7 @@ Dokumen pendukung sidang tugas akhir. Memuat strategi pengujian, perintah, cakup
 - **Token refresh:** `tests/test_refresh_token.py`.
 - **Kontrak error:** `tests/test_error_contract.py`.
 - **Aset frontend:** `tests/test_frontend_assets.py`.
-- **Validasi akurasi CV (R6):** **BLOCKED** — klip 10 menit beranotasi belum tersedia; protokol/codebook/template dan script evaluasi sudah siap. Target eye state ≥90%, MAE yaw/pitch ≤10° (`research/r6/README.md`).
+- **Validasi akurasi CV (R6):** **SIAP — MENUNGGU INPUT** — klip 10 menit beranotasi belum tersedia; protokol/codebook/template dan script evaluasi sudah siap. Target eye state ≥90%, MAE yaw/pitch ≤10° (`research/r6/README.md`).
 
 ## 2. Perintah
 ```bash
@@ -60,24 +60,24 @@ black --check api app tests
 - **HTTPS — PASS (simulasi):** backend Compose dijalankan dengan `APP_ENV=production`, `SECRET_KEY` acak unik, `COOKIE_SECURE=true`, `DATABASE_URL` PostgreSQL, sertifikat self-signed `hvm.local`, dan healthcheck HTTPS; fail-fast produksi terpenuhi dan container sehat.
 - **Smoke HTTPS — PASS:** `https://hvm.local:8443` (resolver lokal) menghasilkan health 200, register 201, login 200 dengan **3 cookie `Secure`**, `/auth/me` 200, buat sesi 200, submit deteksi 200, summary 200, dan ekspor PDF 200 (`application/pdf`).
 - **Alert webhook end-to-end — PASS:** 5xx buatan tetap mengembalikan `SERVER_ERROR` ke klien; webhook menerima payload berisi `method`, `path`, tipe exception, dan timestamp saja—tanpa pesan error rahasia.
-- **Catatan:** simulasi ini memakai sertifikat self-signed dan host lokal, bukan deploy produksi sungguhan. APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. Deploy produksi dan iOS runtime tetap **NOT RUN** karena memerlukan infrastruktur/perangkat di luar lingkungan smoke lokal.
+- **Catatan:** simulasi ini memakai sertifikat self-signed dan host lokal, bukan deploy produksi sungguhan. APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. Deploy produksi dan iOS runtime tetap **SIAP — MENUNGGU INPUT** karena memerlukan infrastruktur/perangkat di luar lingkungan smoke lokal.
 
 ### Paket bukti (2026-11-30)
 - Log hasil eksekusi nyata dikumpulkan di `docs/bukti/` dan diindeks di `docs/bukti/README.md`: baseline Git, pytest backend (76 passed), web (46), mobile (11), typecheck, Ruff/Black, smoke Compose, backup/restore, alert webhook, HTTPS smoke, ringkasan Lighthouse 100/100, serta audit `.md` ↔ `.docx`.
 - `PENGUJIAN_DAN_VALIDASI.docx` telah diregenerasi dari `.md`, dan `Testing_Strategy.docx` mendapat lampiran R6; keduanya sudah sinkron pada penanda kunci. Rincian audit ada di `docs/bukti/12_audit_dokumen.md`. Keputusan editorial tentang `Software_Requirement_Specification.docx` masih terbuka.
-- Android runtime tetap menjadi catatan tertulis dari sesi sebelumnya; tidak ada log emulator baru pada sesi ini. iOS dan deploy produksi sungguhan tetap **NOT RUN**.
+- Android runtime tetap menjadi catatan tertulis dari sesi sebelumnya; tidak ada log emulator baru pada sesi ini. iOS dan deploy produksi sungguhan tetap **SIAP — MENUNGGU INPUT**.
 - Regresi akhir setelah penambahan jalur di atas: pytest **82 passed**, web 46 pass, mobile 11 pass, typecheck/Ruff/Black exit 0 — rincian di `docs/bukti/16_regresi_final.md`.
 
 ### Kesiapan R6 (2026-11-30)
 - **Aset — PASS (siap pakai):** `research/r6/research_brief.md`, `annotation_guideline.md` v0.1, `codebook.csv`, lima template CSV, dan checklist QC dibuat tanpa mengarang klip, annotator, consent, atau ambang kappa/ICC.
 - **Script — PASS (smoke):** `scripts/r6_common.py`, `evaluate_r6_agreement.py`, dan `evaluate_r6.py` dijalankan pada fixture sintetis 13 frame (12 wajah + 1 tanpa wajah). Agreement: kappa 1,0 / ICC 1,0 / status `QC_REQUIRED`; akurasi: 100% / MAE yaw-pitch 1,0° / 1 frame dikecualikan / status `PASS`. Fixture ada di luar repo dan bukan data penelitian.
 - **Regresi — PASS:** 11 test baru di `tests/test_r6_evaluation.py` mencakup skema CSV, confusion matrix, MAE, pengecualian tanpa wajah, kode keluar 0/1/2, Cohen kappa, dan ICC(2,1).
-- **Status akhir R6 — BLOCKED:** metrik nyata belum bisa dihitung sampai klip beranotasi, identitas/consent annotator, guideline yang disetujui, dan ambang kappa/ICC resmi tersedia. Tidak ada angka akurasi penelitian yang diklaim saat ini.
+- **Status akhir R6 — SIAP — MENUNGGU INPUT:** metrik nyata belum bisa dihitung sampai klip beranotasi, identitas/consent annotator, guideline yang disetujui, dan ambang kappa/ICC resmi tersedia. Tidak ada angka akurasi penelitian yang diklaim saat ini.
 
 ### Jalan keluar yang dieksekusi (2026-11-30)
-- **R6 — jalur mekanis siap, status tetap BLOCKED:** `scripts/r6_prepare.py` membuat manifest 5 fps dan kerangka CSV tanpa menyalin piksel/path privat klip; `scripts/r6_dry_run.py` menguji evaluator dengan data sintetis yang ditandai `boleh_dipakai_sebagai_bukti=false`; template `consent_and_ethics.md` dan `protocol_decision.md` sengaja kosong. Regresi R6 kini **17 passed**. Lihat `docs/bukti/13_r6_pipeline_dry_run.md`.
-- **Produksi — deploy-ready, status tetap NOT RUN:** `deploy/` berisi override Compose (backend hanya loopback, DB/Redis tidak terekspos), template env tanpa kredensial, konfigurasi Nginx, backup, dan runbook rollback. `docker compose config` exit 0; smoke kini bisa diarahkan ke URL HTTPS sungguhan. Deploy memerlukan host/DNS/CA/webhook pemilik. Lihat `docs/bukti/14_production_config_check.md`.
-- **iOS — prebuild PASS, runtime tetap NOT RUN:** konfigurasi `bundleIdentifier`, izin kamera, dan scheme ditambahkan; proyek iOS berhasil dibuat dari WSL Linux dengan Node Linux. Build/install/uji masih memerlukan macOS/Xcode. Workflow Xcode hanya `workflow_dispatch` dan belum dijalankan. Lihat `docs/bukti/15_ios_prebuild.md` dan `docs/ios_build.md`.
+- **R6 — jalur mekanis siap, status tetap SIAP — MENUNGGU INPUT:** `scripts/r6_prepare.py` membuat manifest 5 fps dan kerangka CSV tanpa menyalin piksel/path privat klip; `scripts/r6_dry_run.py` menguji evaluator dengan data sintetis yang ditandai `boleh_dipakai_sebagai_bukti=false`; template `consent_and_ethics.md` dan `protocol_decision.md` sengaja kosong. Regresi R6 kini **17 passed**. Lihat `docs/bukti/13_r6_pipeline_dry_run.md`.
+- **Produksi — deploy-ready, status tetap SIAP — MENUNGGU INPUT:** `deploy/` berisi override Compose (backend hanya loopback, DB/Redis tidak terekspos), template env tanpa kredensial, konfigurasi Nginx, backup, dan runbook rollback. `docker compose config` exit 0; smoke kini bisa diarahkan ke URL HTTPS sungguhan. Deploy memerlukan host/DNS/CA/webhook pemilik. Lihat `docs/bukti/14_production_config_check.md`.
+- **iOS — prebuild PASS, runtime tetap SIAP — MENUNGGU INPUT:** konfigurasi `bundleIdentifier`, izin kamera, dan scheme ditambahkan; proyek iOS berhasil dibuat dari WSL Linux dengan Node Linux. Build/install/uji masih memerlukan macOS/Xcode. Workflow Xcode hanya `workflow_dispatch` dan belum dijalankan. Lihat `docs/bukti/15_ios_prebuild.md` dan `docs/ios_build.md`.
 
 ---
 *Perbarui setelah setiap perubahan signifikan.*

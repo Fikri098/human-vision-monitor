@@ -48,4 +48,4 @@ Yang sudah terverifikasi di sesi ini (simulasi lokal, **bukan** produksi): HTTPS
 - [ ] Webhook 5xx menerima payload tanpa pesan error sensitif
 - [ ] Backup/restore teruji di host produksi
 
-Sebelum gate ini terpenuhi, status produksi tetap **NOT RUN**. Lihat `deploy/rollback.md` untuk prosedur mundur.
+Sebelum gate ini terpenuhi, status produksi tetap **SIAP — MENUNGGU INPUT**. Lihat `deploy/rollback.md` untuk prosedur mundur.

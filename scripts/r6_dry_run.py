@@ -161,7 +161,7 @@ def jalankan() -> dict:
         "data_sintetis": True,
         "boleh_dipakai_sebagai_bukti": False,
         "status_pipeline": "PASS" if sesuai else "FAIL",
-        "status_r6": "BLOCKED",
+        "status_r6": "SIAP — MENUNGGU INPUT",
         "agreement": {
             "status": agreement["status"],
             "jumlah_item_berpasangan": agreement["jumlah_item_berpasangan"],

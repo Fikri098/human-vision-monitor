@@ -215,7 +215,7 @@ Tombol **Masuk** dan **Daftar** pada bagian kanan atas sudah terhubung ke API. C
 
 ### Validasi Akurasi Sensor (CV) — R6
 
-**Status: BLOCKED.** Protokol, codebook, template CSV, dan script evaluasi sudah siap; metrik akhir menunggu klip 10 menit beranotasi yang belum tersedia. Tidak ada angka akurasi/kappa yang dipublikasikan sebelum data ada.
+**Status: SIAP — MENUNGGU INPUT.** Protokol, codebook, template CSV, dan script evaluasi sudah siap; metrik akhir menunggu klip 10 menit beranotasi yang belum tersedia. Label ini berarti mekanisme siap, **bukan PASS**: tidak ada angka akurasi/kappa produk yang dipublikasikan sebelum data ada.
 
 Aset tersedia di `research/r6/` (`research_brief.md`, `annotation_guideline.md`, `codebook.csv`, `templates/`) dan `scripts/` (`r6_common.py`, `evaluate_r6_agreement.py`, `evaluate_r6.py`).
 

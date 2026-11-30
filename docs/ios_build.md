@@ -1,8 +1,8 @@
 # Panduan Build & Uji iOS — HumanVisionMonitor
 
-**Status: iOS runtime NOT RUN.** Tidak ada klaim build, install, atau fungsi kamera di iOS sampai panduan ini dijalankan pada mesin macOS.
+**Status iOS: SIAP — MENUNGGU INPUT.** Build, install, dan uji kamera belum dijalankan; tidak ada klaim runtime sampai panduan ini dijalankan pada mesin macOS.
 
-## Mengapa sebelumnya NOT RUN
+## Mengapa belum bisa dijalankan
 
 - Lingkungan pengembangan berbasis Windows; Xcode dan simulator iOS hanya tersedia di macOS.
 - `npx expo prebuild --platform ios` yang dijalankan lewat `npx` Windows menolak: *"Skipping generating the iOS native project files. Run npx expo prebuild again from macOS or Linux"*.

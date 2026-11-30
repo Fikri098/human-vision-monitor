@@ -41,7 +41,7 @@ Exit `0`.
 ## Batasan jujur
 
 - **Tidak ada build Xcode, `pod install`, install perangkat, atau uji runtime iOS** pada sesi ini.
-- Status iOS tetap **NOT RUN**; prebuild hanya menyisihkan hambatan persiapan proyek.
+- Status iOS tetap **SIAP — MENUNGGU INPUT**; prebuild hanya menyisihkan hambatan persiapan proyek.
 - Workflow `.github/workflows/ios-build.yml` hanya `workflow_dispatch` dan **belum pernah di-trigger**; menjalankannya butuh izin eksplisit karena memakai runner macOS.
 
 Prosedur dan gate lengkap: `docs/ios_build.md`.

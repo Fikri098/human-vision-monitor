@@ -43,6 +43,6 @@ Berdasarkan `frontend/vision/headpose.ts`:
 
 ## Aturan pelaporan yang jujur
 
-- Jika klip tidak ada, status R6 tetap **BLOCKED**; tidak ada angka akurasi/kappa yang dipublikasikan.
+- Jika klip tidak ada, status R6 tetap **SIAP — MENUNGGU INPUT**; tidak ada angka akurasi/kappa yang dipublikasikan.
 - Script tidak mengarang ambang kappa/ICC. `--min-kappa` dan `--min-icc` hanya diisi setelah protokol menetapkannya.
 - Metrik dihitung hanya dari data yang benar-benar tersedia; jumlah item yang dikecualikan selalu dilaporkan.

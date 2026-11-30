@@ -120,7 +120,7 @@ def test_menolak_timpa_tanpa_force_dan_jumlah_annotator_salah(tmp_path: Path) ->
 def test_dry_run_menandai_simulasi_dan_tidak_mengarang_ambang() -> None:
     laporan = r6_dry_run.jalankan()
     assert laporan["status_pipeline"] == "PASS"
-    assert laporan["status_r6"] == "BLOCKED"
+    assert laporan["status_r6"] == "SIAP — MENUNGGU INPUT"
     assert laporan["data_sintetis"] is True
     assert laporan["boleh_dipakai_sebagai_bukti"] is False
     assert laporan["agreement"]["status"] == "QC_REQUIRED"

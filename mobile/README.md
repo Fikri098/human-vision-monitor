@@ -96,7 +96,7 @@ izin `CAMERA`, `INTERNET`, serta ABI yang diinginkan.
 
 ## iOS (menyusul)
 
-Konfigurasi iOS (`bundleIdentifier`, izin kamera, URL scheme) sudah ditambahkan di `app.json` dan proyek native berhasil di-prebuild dari WSL Linux. Build dan runtime iOS tetap **NOT RUN** karena memerlukan macOS/Xcode/perangkat. Prosedur lengkap ada di `docs/ios_build.md`.
+Konfigurasi iOS (`bundleIdentifier`, izin kamera, URL scheme) sudah ditambahkan di `app.json` dan proyek native berhasil di-prebuild dari WSL Linux. Build dan runtime iOS tetap **SIAP — MENUNGGU INPUT** karena memerlukan macOS/Xcode/perangkat. Prosedur lengkap ada di `docs/ios_build.md`.
 
 ## Cakupan berikutnya
 

@@ -10,7 +10,7 @@ Perintah: `/root/hvm-venv/bin/python scripts/r6_dry_run.py` (WSL), exit `0`.
 | `data_sintetis` | `true` |
 | `boleh_dipakai_sebagai_bukti` | `false` |
 | `status_pipeline` | `PASS` |
-| `status_r6` | `BLOCKED` |
+| `status_r6` | `SIAP — MENUNGGU INPUT` |
 | Agreement | `QC_REQUIRED`, 12 item berpasangan, `min_kappa=null`, `min_icc=null` |
 | Akurasi | `PASS`, 12 item, `yaw_mae_derajat=1.0` |
 
@@ -40,4 +40,4 @@ Uji guard: menjalankan perintah yang sama tanpa `--force` menghasilkan exit `2` 
 
 ## Gate
 
-R6 tetap **BLOCKED**. Jalur mekanis sudah siap; yang kurang murni input nyata: klip beranotasi, consent/etika, dua annotator, dan ambang kappa/ICC resmi. Template kosong ada di `research/r6/templates/consent_and_ethics.md` dan `protocol_decision.md`.
+R6 tetap **SIAP — MENUNGGU INPUT**. Jalur mekanis sudah siap; yang kurang murni input nyata: klip beranotasi, consent/etika, dua annotator, dan ambang kappa/ICC resmi. Template kosong ada di `research/r6/templates/consent_and_ethics.md` dan `protocol_decision.md`.

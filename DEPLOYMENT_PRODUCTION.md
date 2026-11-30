@@ -24,7 +24,7 @@
 ## 4. Observability
 - [ ] Health check `/health` dipantau.
 - [ ] Log tidak memuat token/password.
-- [ ] Alert untuk error 5xx.
+- [ ] Alert untuk error 5xx (set `ALERT_WEBHOOK_URL` ke webhook penerima).
 
 ## 5. Performance
 - [ ] Cache model MediaPipe (service worker).

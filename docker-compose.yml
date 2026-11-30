@@ -51,6 +51,7 @@ services:
       # Kosong secara default: aktifkan HANYA bila backend berada di belakang
       # reverse proxy terpercaya, kalau tidak klien bisa memalsukan IP limit.
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       REFRESH_TOKEN_EXPIRE_MINUTES: ${REFRESH_TOKEN_EXPIRE_MINUTES:-1440}
       MONITORING_SESSION_TIMEOUT_MINUTES: 30

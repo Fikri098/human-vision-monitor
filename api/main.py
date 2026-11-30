@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import maintenance, realtime
+from .alerts import kirim_alert_5xx
 from .core import (  # noqa: F401  (re-export untuk kompatibilitas)
     ACCESS_TOKEN_EXPIRE_MINUTES,
     ALGORITHM,
@@ -247,7 +248,8 @@ async def blueprint_validation_exception_handler(
 
 @app.exception_handler(Exception)
 async def blueprint_generic_exception_handler(request: Request, exc: Exception):
-    """Tangkap exception tak terduga dan format sesuai standar blueprint."""
+    """Tangkap exception tak terduga, format respons, dan kirim alert opsional."""
+    await kirim_alert_5xx(request, exc)
     return buat_respons_error(
         status.HTTP_500_INTERNAL_SERVER_ERROR,
         "SERVER_ERROR",
@@ -483,6 +485,7 @@ __all__ = [
     "blueprint_http_exception_handler",
     "blueprint_validation_exception_handler",
     "blueprint_generic_exception_handler",
+    "kirim_alert_5xx",
     "ACCESS_TOKEN_EXPIRE_MINUTES",
     "ALGORITHM",
     "COOKIE_SECURE",

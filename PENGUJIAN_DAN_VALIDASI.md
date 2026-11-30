@@ -38,7 +38,7 @@ black --check api app tests
 - Privasi: tidak ada gambar/video mentah tersimpan.
 
 ## 5. Hasil Terakhir
-- pytest: 63 passed, 0 skipped (termasuk 8 test regresi P0, 1 test integritas skema drowsiness, dan 1 test file migrasi tidak terkena `.gitignore`).
+- pytest: 65 passed, 0 skipped (termasuk 8 test regresi P0, 1 test integritas skema drowsiness, 1 test file migrasi tidak terkena `.gitignore`, dan 2 test alert 5xx).
 - npm test (web): 46 passed.
 - npm test (mobile): 11 passed.
 - typecheck: lulus (web & mobile).
@@ -53,7 +53,9 @@ black --check api app tests
 ### Smoke lanjutan (2026-11-30)
 - **Web cookie (`scripts/smoke_test.py`) — PASS:** dijalankan di dalam container Compose (host Python tidak dapat memuat `pydantic_core` karena kebijakan Application Control). Hasil: `/health` 200, register 201, login web 200, `/auth/me` 200, buat sesi 200, submit deteksi 200, summary 200, ekspor PDF 200 (`application/pdf`, 2376 byte), settings 200, `/api/v1/health` 200.
 - **Backup/restore PostgreSQL lokal — PASS:** `pg_dump -Fc` lalu `pg_restore` ke database sementara `hvm_restore_test`. `alembic_version` dan jumlah baris pada 8 tabel identik (`p1q2r3s4t5u6|2|2|1|1|0|0|0`); database sementara dan file dump dihapus setelah verifikasi. Ini menguji prosedur, bukan lingkungan produksi.
-- **Catatan:** APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. Lighthouse ulang **NOT RUN** (paket Lighthouse tidak terpasang dan belum ada lingkungan pengukuran browser yang stabil). HTTPS produksi, alert 5xx, deploy produksi, akurasi R6/ground truth, dan iOS runtime tetap **NOT RUN** karena memerlukan izin/infrastruktur di luar lingkungan smoke lokal.
+- **Lighthouse aksesibilitas — PASS:** skor **100/100** (target SRS NFR-U03 ≥ 80) pada halaman utama yang disajikan server statis lokal dengan Chrome headless.
+- **Alert 5xx — PASS (mekanisme):** exception tak terduga kini dicatat dan, bila `ALERT_WEBHOOK_URL` diisi, dikirim sebagai webhook JSON tanpa pesan error/header/body sensitif. Diuji dengan webhook palsu: 500 `SERVER_ERROR` tetap dikirim ke klien dan payload tidak memuat isi rahasia. Checklist produksi tetap unchecked sampai webhook penerima diisi.
+- **Catatan:** APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. HTTPS produksi, deploy produksi, akurasi R6/ground truth, dan iOS runtime tetap **NOT RUN** karena memerlukan infrastruktur/perangkat di luar lingkungan smoke lokal.
 
 ---
 *Perbarui setelah setiap perubahan signifikan.*

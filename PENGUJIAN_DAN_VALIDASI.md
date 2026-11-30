@@ -54,8 +54,13 @@ black --check api app tests
 - **Web cookie (`scripts/smoke_test.py`) — PASS:** dijalankan di dalam container Compose (host Python tidak dapat memuat `pydantic_core` karena kebijakan Application Control). Hasil: `/health` 200, register 201, login web 200, `/auth/me` 200, buat sesi 200, submit deteksi 200, summary 200, ekspor PDF 200 (`application/pdf`, 2376 byte), settings 200, `/api/v1/health` 200.
 - **Backup/restore PostgreSQL lokal — PASS:** `pg_dump -Fc` lalu `pg_restore` ke database sementara `hvm_restore_test`. `alembic_version` dan jumlah baris pada 8 tabel identik (`p1q2r3s4t5u6|2|2|1|1|0|0|0`); database sementara dan file dump dihapus setelah verifikasi. Ini menguji prosedur, bukan lingkungan produksi.
 - **Lighthouse aksesibilitas — PASS:** skor **100/100** (target SRS NFR-U03 ≥ 80) pada halaman utama yang disajikan server statis lokal dengan Chrome headless.
-- **Alert 5xx — PASS (mekanisme):** exception tak terduga kini dicatat dan, bila `ALERT_WEBHOOK_URL` diisi, dikirim sebagai webhook JSON tanpa pesan error/header/body sensitif. Diuji dengan webhook palsu: 500 `SERVER_ERROR` tetap dikirim ke klien dan payload tidak memuat isi rahasia. Checklist produksi tetap unchecked sampai webhook penerima diisi.
-- **Catatan:** APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. HTTPS produksi, deploy produksi, akurasi R6/ground truth, dan iOS runtime tetap **NOT RUN** karena memerlukan infrastruktur/perangkat di luar lingkungan smoke lokal.
+- **Alert 5xx — PASS (mekanisme):** exception tak terduga kini dicatat dan, bila `ALERT_WEBHOOK_URL` diisi, dikirim sebagai webhook JSON tanpa pesan error/header/body sensitif. Diuji dengan webhook palsu: 500 `SERVER_ERROR` tetap dikirim ke klien dan payload tidak memuat isi rahasia. Checklist produksi tetap unchecked sampai webhook penerima produksi diisi.
+
+### Simulasi konfigurasi produksi lokal (2026-11-30)
+- **HTTPS — PASS (simulasi):** backend Compose dijalankan dengan `APP_ENV=production`, `SECRET_KEY` acak unik, `COOKIE_SECURE=true`, `DATABASE_URL` PostgreSQL, sertifikat self-signed `hvm.local`, dan healthcheck HTTPS; fail-fast produksi terpenuhi dan container sehat.
+- **Smoke HTTPS — PASS:** `https://hvm.local:8443` (resolver lokal) menghasilkan health 200, register 201, login 200 dengan **3 cookie `Secure`**, `/auth/me` 200, buat sesi 200, submit deteksi 200, summary 200, dan ekspor PDF 200 (`application/pdf`).
+- **Alert webhook end-to-end — PASS:** 5xx buatan tetap mengembalikan `SERVER_ERROR` ke klien; webhook menerima payload berisi `method`, `path`, tipe exception, dan timestamp saja—tanpa pesan error rahasia.
+- **Catatan:** simulasi ini memakai sertifikat self-signed dan host lokal, bukan deploy produksi sungguhan. APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. Deploy produksi, akurasi R6/ground truth, dan iOS runtime tetap **NOT RUN** karena memerlukan infrastruktur/perangkat di luar lingkungan smoke lokal.
 
 ---
 *Perbarui setelah setiap perubahan signifikan.*

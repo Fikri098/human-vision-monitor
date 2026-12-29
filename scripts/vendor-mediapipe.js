@@ -38,6 +38,8 @@ function jalankan(executable, args, opsi = {}) {
 const VERSI_PAKET = "@mediapipe/tasks-vision@1.0.1";
 const URL_MODEL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const URL_MODEL_POSE =
+  "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 
 const AKAR = path.resolve(__dirname, "..");
 const TUJUAN = path.join(AKAR, "frontend", "vendor", "mediapipe");
@@ -67,20 +69,25 @@ function salin(sumber, tujuan) {
   log(`  disalin  ${path.relative(AKAR, tujuan)} (${ukuran} MB)`);
 }
 
-function unduhModel() {
-  const tujuan = path.join(TUJUAN, "face_landmarker.task");
+function unduhSatuModel(namaFile, url) {
+  const tujuan = path.join(TUJUAN, namaFile);
   const paksa = process.env.FORCE === "1";
 
   if (fs.existsSync(tujuan) && !paksa) {
-    log("  dilewati face_landmarker.task (sudah ada; set FORCE=1 untuk mengulang)");
+    log(`  dilewati ${namaFile} (sudah ada; set FORCE=1 untuk mengulang)`);
     return;
   }
 
-  log("  mengunduh face_landmarker.task ...");
+  log(`  mengunduh ${namaFile} ...`);
   // -f membuat curl keluar non-nol saat HTTP error.
-  jalankan("curl", ["-fL", "--retry", "3", "-o", tujuan, URL_MODEL]);
+  jalankan("curl", ["-fL", "--retry", "3", "-o", tujuan, url]);
   const ukuran = (fs.statSync(tujuan).size / 1024 / 1024).toFixed(2);
-  log(`  terunduh face_landmarker.task (${ukuran} MB)`);
+  log(`  terunduh ${namaFile} (${ukuran} MB)`);
+}
+
+function unduhModel() {
+  unduhSatuModel("face_landmarker.task", URL_MODEL);
+  unduhSatuModel("pose_landmarker_lite.task", URL_MODEL_POSE);
 }
 
 function main() {

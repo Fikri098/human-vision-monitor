@@ -37,6 +37,11 @@ import {
   type KualitasSinyal,
 } from "./quality.js";
 import {
+  KONFIGURASI_MESIN_POSE_DEFAULT,
+  MesinPose,
+  type KonfigurasiMesinPose,
+} from "./poseLandmarker.js";
+import {
   KONFIGURASI_MESIN_WAJAH_DEFAULT,
   MesinWajah,
   KesalahanMesinWajah,
@@ -104,6 +109,7 @@ export interface KonfigurasiPipeline {
   batasJedaFrameMs: number;
   konfigurasiDeteksi: KonfigurasiDeteksi;
   konfigurasiMesinWajah?: KonfigurasiMesinWajah;
+  konfigurasiMesinPose?: KonfigurasiMesinPose;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,6 +126,7 @@ export function konfigurasiPipelineDefault(
     batasJedaFrameMs: 5000,
     konfigurasiDeteksi: deteksi,
     konfigurasiMesinWajah: KONFIGURASI_MESIN_WAJAH_DEFAULT,
+    konfigurasiMesinPose: KONFIGURASI_MESIN_POSE_DEFAULT,
   };
 }
 
@@ -138,6 +145,7 @@ export class Pipeline {
   private readonly pendengar: PendengarPipeline;
   private readonly konfigurasi: KonfigurasiPipeline;
   private readonly mesin: MesinWajah;
+  private readonly mesinPose: MesinPose;
 
   private readonly kalibrasiEar: KalibrasiEar;
   private readonly klasifikasiMata: KlasifikasiMata;
@@ -171,6 +179,7 @@ export class Pipeline {
     this.konfigurasi = konfigurasi;
 
     this.mesin = new MesinWajah(konfigurasi.konfigurasiMesinWajah);
+    this.mesinPose = new MesinPose(konfigurasi.konfigurasiMesinPose);
 
     this.sekarangMonotonik = () =>
       typeof performance !== "undefined" && typeof performance.now === "function"
@@ -252,6 +261,10 @@ export class Pipeline {
       if (galat instanceof KesalahanMesinWajah) throw galat;
       throw new KesalahanMesinWajah("MUAT_GAGAL", "Gagal tak terduga saat memuat model.", galat);
     }
+
+    // Muat PoseLandmarker secara opsional; bila model belum ada, pipeline
+    // tetap berjalan penuh dalam mode WAJAH_SAJA.
+    void this.mesinPose.muat();
 
     // Minta izin dan pasang stream.
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -346,6 +359,7 @@ export class Pipeline {
   tutup(): void {
     this.berhenti();
     this.mesin.tutup();
+    this.mesinPose.tutup();
   }
 
   /**
@@ -447,6 +461,11 @@ export class Pipeline {
         return;
       }
       throw galat;
+    }
+
+    // Inferensi pose seluruh badan (opsional; otomatis dilewati bila model belum siap).
+    if (this.mesinPose.siap) {
+      this.poseTerakhir = this.mesinPose.deteksi(this.video, timestamp);
     }
 
     const hasil =

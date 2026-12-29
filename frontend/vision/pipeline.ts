@@ -147,6 +147,7 @@ export class Pipeline {
   private seq = 0;
   private timestampInferensiTerakhir = -1;
   private waktuFrameTerakhir = 0;
+  private waktuMulaiKalibrasi = 0;
   private waktuKualitasTerakhir = 0;
   private kanvasKualitas: HTMLCanvasElement | null = null;
   private status: StatusKamera = "IDLE";
@@ -169,6 +170,7 @@ export class Pipeline {
 
     const durasiKalibrasi = konfigurasi.konfigurasiDeteksi.ear.durasiKalibrasiMs;
     const mulaiMs = this.sekarangMonotonik();
+    this.waktuMulaiKalibrasi = mulaiMs;
 
     this.kalibrasiEar = new KalibrasiEar(
       konfigurasi.konfigurasiDeteksi.ear,
@@ -336,6 +338,7 @@ export class Pipeline {
     const mulaiMs = this.sekarangMonotonik();
     this.seq = 0;
     this.waktuFrameTerakhir = 0;
+    this.waktuMulaiKalibrasi = mulaiMs;
     this.timestampInferensiTerakhir = -1;
     this.kalibrasiEar.reset(mulaiMs);
     this.klasifikasiMata.reset();
@@ -451,12 +454,15 @@ export class Pipeline {
         roll: 0,
       };
 
-    // --- EAR + status mata (ruang isotropik + quality gating kalibrasi) ---
+    // --- EAR + status mata (ruang isotropik + quality gating anti-deadlock) ---
     const ear = hitungEAR(landmark, rasioAspek) ?? 0;
     const poseStabilUntukKalibrasi =
       Math.abs(orientasi.yaw) <= 12 && Math.abs(orientasi.pitch) <= 15;
+    const batasFallbackMs = this.konfigurasi.konfigurasiDeteksi.ear.durasiKalibrasiMs * 2;
+    const melewatiBatasFallback =
+      this.sekarangMonotonik() - this.waktuMulaiKalibrasi >= batasFallbackMs;
     let baseline = this.kalibrasiEar.baseline;
-    if (!this.kalibrasiEar.selesai && poseStabilUntukKalibrasi) {
+    if (!this.kalibrasiEar.selesai && (poseStabilUntukKalibrasi || melewatiBatasFallback)) {
       baseline = this.kalibrasiEar.tambah(ear);
     }
     if (this.kalibrasiEar.selesai) {

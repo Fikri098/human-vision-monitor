@@ -9,6 +9,7 @@ import { ApiError } from "../api/http";
 import { BATCH_SIZE } from "../config";
 import type { AlertLevel, FramePayload } from "../types";
 import { MonitoringEngine, type FrameInput } from "../vision/engine";
+import { FrameUploader } from "./frameUploader";
 
 type Fase = "menyiapkan" | "aktif" | "berhenti";
 
@@ -27,28 +28,24 @@ export function useMonitoringSession() {
   const [eventId, setEventId] = useState<number | null>(null);
 
   const engine = useRef(new MonitoringEngine());
-  const antrean = useRef<FramePayload[]>([]);
-  const sedangKirim = useRef(false);
+  const uploader = useRef(new FrameUploader<FramePayload>());
   const kirimTerakhir = useRef(0);
   const eventDiproses = useRef(false);
   const ackPending = useRef(false);
 
   const kirim = useCallback(async () => {
     const id = sessionId;
-    if (sedangKirim.current || antrean.current.length === 0 || id === null) return;
-    sedangKirim.current = true;
-    const batch = antrean.current.splice(0, BATCH_SIZE);
+    if (id === null || uploader.current.pendingCount === 0) return;
     try {
-      const hasil = await kirimFrame(id, batch);
-      setTotalDikirim((n) => n + hasil.accepted);
-      kirimTerakhir.current = Date.now();
-      setError(null);
+      await uploader.current.flush(BATCH_SIZE, async (batch) => {
+        const hasil = await kirimFrame(id, batch);
+        setTotalDikirim((n) => n + hasil.accepted);
+        kirimTerakhir.current = Date.now();
+        setError(null);
+      });
     } catch (e) {
-      // Kembalikan batch ke depan antrean agar tidak ada metrik yang hilang.
-      antrean.current = [...batch, ...antrean.current];
+      // FrameUploader sudah mengembalikan batch yang gagal ke depan antrean.
       setError(pesanError(e));
-    } finally {
-      sedangKirim.current = false;
     }
   }, [sessionId]);
 
@@ -91,7 +88,7 @@ export function useMonitoringSession() {
       setClosedMs(hasil.closedMs);
       setLevel(hasil.level);
       if (hasil.level === "ALARM") setAlarmAktif(true);
-      antrean.current.push(hasil.frame);
+      uploader.current.enqueue(hasil.frame);
 
       if (hasil.level !== "NONE" && !eventDiproses.current) {
         eventDiproses.current = true;
@@ -111,7 +108,7 @@ export function useMonitoringSession() {
       }
 
       if (
-        antrean.current.length >= BATCH_SIZE ||
+        uploader.current.pendingCount >= BATCH_SIZE ||
         Date.now() - kirimTerakhir.current >= 3_000
       ) {
         void kirim();
@@ -164,7 +161,7 @@ export function useMonitoringSession() {
     perclos,
     closedMs,
     totalDikirim,
-    antreanTertunda: antrean.current.length,
+    antreanTertunda: uploader.current.pendingCount,
     eventId,
     mulai,
     onFrame,

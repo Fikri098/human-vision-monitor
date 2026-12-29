@@ -318,6 +318,38 @@ describe("headpose: ekstrakPoseDariMatriks", () => {
     dekat(pose.pitch, 0, 0.1, "pitch 3D");
     dekat(pose.roll, 0, 0.1, "roll 3D");
   });
+
+  it("mengekstrak rotasi pitch dan roll 3D dengan benar", () => {
+    const pRad = (20 * Math.PI) / 180;
+    const cp = Math.cos(pRad);
+    const sp = Math.sin(pRad);
+    // Column-major R_x(20°): col0=(1,0,0), col1=(0,cp,sp), col2=(0,-sp,cp).
+    const rx = [
+      1, 0, 0, 0,
+      0, cp, sp, 0,
+      0, -sp, cp, 0,
+      0, 0, 0, 1,
+    ];
+    const poseP = ekstrakPoseDariMatriks(rx)!;
+    dekat(poseP.pitch, 20, 0.1, "pitch 3D");
+    dekat(poseP.yaw, 0, 0.1, "yaw 3D pada pitch");
+    dekat(poseP.roll, 0, 0.1, "roll 3D pada pitch");
+
+    const rRad = (15 * Math.PI) / 180;
+    const cr = Math.cos(rRad);
+    const sr = Math.sin(rRad);
+    // Column-major R_z(15°): col0=(cr,sr,0), col1=(-sr,cr,0), col2=(0,0,1).
+    const rz = [
+      cr, sr, 0, 0,
+      -sr, cr, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    ];
+    const poseR = ekstrakPoseDariMatriks(rz)!;
+    dekat(poseR.roll, 15, 0.1, "roll 3D");
+    dekat(poseR.yaw, 0, 0.1, "yaw 3D pada roll");
+    dekat(poseR.pitch, 0, 0.1, "pitch 3D pada roll");
+  });
 });
 
 describe("headpose: ruang persegi", () => {

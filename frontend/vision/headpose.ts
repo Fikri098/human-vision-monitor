@@ -57,7 +57,7 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 function round1(n: number): number {
-  return Math.round(n * 10) / 10;
+  return Math.round(n * 10) / 10 || 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -277,6 +277,48 @@ export class EstimatorKepala {
     if (Math.abs(o.yaw) < this.konfigurasi.ambangYaw) return null;
     return o.yaw > 0 ? "kanan" : "kiri";
   }
+}
+
+/**
+ * Ekstrak orientasi kepala 3D (yaw, pitch, roll dalam derajat) dari matriks
+ * transformasi wajah 4x4 column-major milik MediaPipe FaceLandmarker.
+ *
+ * Lebih akurat daripada aproksimasi silinder 2D karena tidak mengalami
+ * kopling yaw+pitch pada sudut roll.
+ */
+export function ekstrakPoseDariMatriks(matrix: ArrayLike<number>): OrientasiKepala | null {
+  if (!matrix || matrix.length < 16) return null;
+
+  // Matriks column-major 4x4: indeks r + c * 4.
+  const r00 = matrix[0];
+  const r10 = matrix[1];
+  const r20 = matrix[2];
+  const r11 = matrix[5];
+  const r21 = matrix[6];
+  const r22 = matrix[10];
+
+  const sy = Math.hypot(r00, r10);
+  const singular = sy < 1e-6;
+
+  let pitchRad: number;
+  let yawRad: number;
+  let rollRad: number;
+
+  if (!singular) {
+    pitchRad = Math.atan2(r21, r22);
+    yawRad = Math.atan2(-r20, sy);
+    rollRad = Math.atan2(r10, r00);
+  } else {
+    pitchRad = Math.atan2(-matrix[9], r11);
+    yawRad = Math.atan2(-r20, sy);
+    rollRad = 0;
+  }
+
+  return {
+    yaw: round1(yawRad * DERAJAT),
+    pitch: round1(pitchRad * DERAJAT),
+    roll: round1(rollRad * DERAJAT),
+  };
 }
 
 function rataRata(nilai: readonly number[]): number {

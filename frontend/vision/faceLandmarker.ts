@@ -34,9 +34,27 @@ export interface TitikWajah {
   z: number;
 }
 
+export interface KategoriBlendshape {
+  categoryName: string;
+  score: number;
+}
+
+export interface MatriksTransformasi {
+  rows?: number;
+  columns?: number;
+  data: Float32Array | number[];
+}
+
 export interface HasilFaceLandmarker {
   faceLandmarks?: TitikWajah[][];
-  faceBlendshapes?: unknown[];
+  faceBlendshapes?: Array<{ categories?: KategoriBlendshape[] }>;
+  facialTransformationMatrixes?: MatriksTransformasi[];
+}
+
+export interface HasilDeteksiLengkap {
+  landmarks: Landmark[];
+  matrix: ArrayLike<number> | null;
+  blendshapes: KategoriBlendshape[] | null;
 }
 
 /** Opsi untuk konstruktor FaceLandmarker. */
@@ -51,6 +69,7 @@ export interface OpsiFaceLandmarker {
   minFacePresenceConfidence?: number;
   minTrackingConfidence?: number;
   outputFaceBlendshapes?: boolean;
+  outputFacialTransformationMatrixes?: boolean;
 }
 
 export interface FaceLandmarker {
@@ -232,7 +251,8 @@ export class MesinWajah {
           minFaceDetectionConfidence: this.konfigurasi.ambangDeteksi,
           minFacePresenceConfidence: this.konfigurasi.ambangKehadiran,
           minTrackingConfidence: this.konfigurasi.ambangPelacakan,
-          outputFaceBlendshapes: false,
+          outputFaceBlendshapes: true,
+          outputFacialTransformationMatrixes: true,
         });
         this.delegateAktif = delegate;
         return;
@@ -258,6 +278,15 @@ export class MesinWajah {
    * @throws KesalahanMesinWajah dengan kode INFERENSI_GAGAL bila model belum dimuat.
    */
   deteksi(video: HTMLVideoElement, timestampMs: number): Landmark[] | null {
+    const lengkap = this.deteksiLengkap(video, timestampMs);
+    return lengkap ? lengkap.landmarks : null;
+  }
+
+  /**
+   * Jalankan inferensi lengkap: mengembalikan landmark, matriks transformasi
+   * 3D (4x4 column-major), dan skor blendshape ARKit bila tersedia.
+   */
+  deteksiLengkap(video: HTMLVideoElement, timestampMs: number): HasilDeteksiLengkap | null {
     if (this.penanda === null) {
       throw new KesalahanMesinWajah(
         "INFERENSI_GAGAL",
@@ -282,7 +311,18 @@ export class MesinWajah {
     }
 
     const wajah = hasil.faceLandmarks?.[0];
-    return wajah && wajah.length > 0 ? wajah : null;
+    if (!wajah || wajah.length === 0) {
+      return null;
+    }
+
+    const matrix = hasil.facialTransformationMatrixes?.[0]?.data ?? null;
+    const blendshapes = hasil.faceBlendshapes?.[0]?.categories ?? null;
+
+    return {
+      landmarks: wajah,
+      matrix: matrix && matrix.length >= 16 ? matrix : null,
+      blendshapes: blendshapes && blendshapes.length > 0 ? blendshapes : null,
+    };
   }
 
   /** Bebaskan resource GPU. Aman dipanggil tanpa `muat()` sebelumnya. */  tutup(): void {

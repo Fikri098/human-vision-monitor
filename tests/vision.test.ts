@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Unit test logika murni Vision Engine.
  *
  * Runner: test runner bawaan Node (`node --test`). Tidak memerlukan kamera,
@@ -31,6 +31,7 @@ import {
 import {
   EstimatorKepala,
   buatLandmarkSynthet,
+  ekstrakPoseDariMatriks,
   hitungMetrik,
   keRuangPersegi,
 } from "../frontend/vision/headpose";
@@ -269,6 +270,43 @@ describe("ear: KalibrasiEar", () => {
 // ---------------------------------------------------------------------------
 // Head pose
 // ---------------------------------------------------------------------------
+
+describe("headpose: ekstrakPoseDariMatriks", () => {
+  it("mengembalikan null bila matriks tidak lengkap", () => {
+    strictEqual(ekstrakPoseDariMatriks([1, 0, 0]), null);
+  });
+
+  it("mengembalikan pose nol untuk matriks identitas", () => {
+    const identitas = [
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    ];
+    deepStrictEqual(ekstrakPoseDariMatriks(identitas), {
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+    });
+  });
+
+  it("mengekstrak rotasi yaw 3D dengan benar", () => {
+    const rad = (20 * Math.PI) / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    // Column-major R_y(20°): col0=(c,0,-s), col1=(0,1,0), col2=(s,0,c).
+    const ry = [
+      c, 0, -s, 0,
+      0, 1, 0, 0,
+      s, 0, c, 0,
+      0, 0, 0, 1,
+    ];
+    const pose = ekstrakPoseDariMatriks(ry)!;
+    dekat(pose.yaw, 20, 0.1, "yaw 3D");
+    dekat(pose.pitch, 0, 0.1, "pitch 3D");
+    dekat(pose.roll, 0, 0.1, "roll 3D");
+  });
+});
 
 describe("headpose: ruang persegi", () => {
   it("menskala x dengan rasio aspek dan tidak menyentuh y", () => {

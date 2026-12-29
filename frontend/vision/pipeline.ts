@@ -29,11 +29,12 @@ import {
   hitungAmbangTutup,
   hitungEAR,
 } from "./ear.js";
-import { EstimatorKepala } from "./headpose.js";
+import { EstimatorKepala, ekstrakPoseDariMatriks } from "./headpose.js";
 import {
   KONFIGURASI_MESIN_WAJAH_DEFAULT,
   MesinWajah,
   KesalahanMesinWajah,
+  type HasilDeteksiLengkap,
   type KonfigurasiMesinWajah,
 } from "./faceLandmarker.js";
 import {
@@ -374,9 +375,9 @@ export class Pipeline {
 
     // Inferensi dapat gagal pada frame tertentu (blur, oklusi). Perlakukan
     // sebagai kegagalan per-frame, bukan kondisi fatal pipeline.
-    let landmark: Landmark[] | null;
+    let deteksi: HasilDeteksiLengkap | null;
     try {
-      landmark = this.mesin.deteksi(this.video, timestamp);
+      deteksi = this.mesin.deteksiLengkap(this.video, timestamp);
     } catch (galat) {
       if (galat instanceof KesalahanMesinWajah && galat.kode === "INFERENSI_GAGAL") {
         return;
@@ -385,8 +386,8 @@ export class Pipeline {
     }
 
     const hasil =
-      landmark !== null
-        ? this.hitungHasil(landmark, waktuKlienMs)
+      deteksi !== null
+        ? this.hitungHasil(deteksi, waktuKlienMs)
         : this.hasilTanpaWajah(waktuKlienMs);
     this.pendengar.padaHasil?.(hasil);
 
@@ -395,27 +396,35 @@ export class Pipeline {
     }
   }
 
-  /** Susun HasilDeteksi dari landmark yang valid. */
-  private hitungHasil(landmark: Landmark[], timestamp: number): HasilDeteksi {
+  /** Susun HasilDeteksi dari hasil inferensi yang valid. */
+  private hitungHasil(deteksi: HasilDeteksiLengkap, timestamp: number): HasilDeteksi {
+    const landmark = deteksi.landmarks;
     const rasioAspek =
       this.video.videoHeight > 0 ? this.video.videoWidth / this.video.videoHeight : 4 / 3;
 
-    // --- EAR + status mata (ruang isotropik memakai rasio aspek video) ---
+    // --- Orientasi kepala: prioritaskan matriks 3D MediaPipe, fallback ke 2D ---
+    const orientasi =
+      (deteksi.matrix ? ekstrakPoseDariMatriks(deteksi.matrix) : null) ??
+      this.estimatorKepala.estimasi(landmark, rasioAspek) ?? {
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+      };
+
+    // --- EAR + status mata (ruang isotropik + quality gating kalibrasi) ---
     const ear = hitungEAR(landmark, rasioAspek) ?? 0;
-    const baseline = this.kalibrasiEar.tambah(ear);
+    const poseStabilUntukKalibrasi =
+      Math.abs(orientasi.yaw) <= 12 && Math.abs(orientasi.pitch) <= 15;
+    let baseline = this.kalibrasiEar.baseline;
+    if (!this.kalibrasiEar.selesai && poseStabilUntukKalibrasi) {
+      baseline = this.kalibrasiEar.tambah(ear);
+    }
     if (this.kalibrasiEar.selesai) {
       this.klasifikasiMata.tandaiKalibrasiSelesai();
     }
     const baselineEfektif = baseline ?? this.konfigurasi.konfigurasiDeteksi.ear.earMinimum;
     const ambangTutup = hitungAmbangTutup(baselineEfektif, this.konfigurasi.konfigurasiDeteksi.ear);
     const statusMata = this.klasifikasiMata.proses(ear, baselineEfektif, ambangTutup);
-
-    // --- Orientasi kepala ---
-    const orientasi = this.estimatorKepala.estimasi(landmark, rasioAspek) ?? {
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-    };
 
     // --- Ekspresi ---
     const metrikEkspresi = hitungMetrikEkspresi(landmark, rasioAspek);

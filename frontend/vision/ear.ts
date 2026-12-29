@@ -9,9 +9,10 @@
 
 import { LANDMARK, type KonfigurasiEar, type Landmark, type StatusMata } from "./types.js";
 
-/** Jarak Euclid 2D antar dua landmark. */
-export function jarak2D(a: Landmark, b: Landmark): number {
-  const dx = a.x - b.x;
+/** Jarak Euclid 2D antar dua landmark (opsional di ruang isotropik). */
+export function jarak2D(a: Landmark, b: Landmark, rasioAspek: number = 1): number {
+  const k = rasioAspek > 1e-6 ? rasioAspek : 1;
+  const dx = (a.x - b.x) * k;
   const dy = a.y - b.y;
   return Math.hypot(dx, dy);
 }
@@ -33,15 +34,19 @@ export function jarak2D(a: Landmark, b: Landmark): number {
  *
  * @returns EAR, atau null bila landmark tidak lengkap.
  */
-export function hitungEARMata(landmark: readonly Landmark[], indeks: readonly number[]): number | null {
+export function hitungEARMata(
+  landmark: readonly Landmark[],
+  indeks: readonly number[],
+  rasioAspek: number = 1
+): number | null {
   if (indeks.length < 6) return null;
   const titik = indeks.map((i) => landmark[i]);
   if (titik.some((t) => t === undefined)) return null;
 
   const [p1, p2, p3, p4, p5, p6] = titik as [Landmark, Landmark, Landmark, Landmark, Landmark, Landmark];
 
-  const vertikal = jarak2D(p2, p6) + jarak2D(p3, p5);
-  const horizontal = 2 * jarak2D(p1, p4);
+  const vertikal = jarak2D(p2, p6, rasioAspek) + jarak2D(p3, p5, rasioAspek);
+  const horizontal = 2 * jarak2D(p1, p4, rasioAspek);
   if (horizontal <= 0) return null;
 
   return vertikal / horizontal;
@@ -53,9 +58,9 @@ export function hitungEARMata(landmark: readonly Landmark[], indeks: readonly nu
  * ada mata yang terbaca, mengembalikan null agar pemanggil menandai wajah
  * sebagai tidak terdeteksi.
  */
-export function hitungEAR(landmark: readonly Landmark[]): number | null {
-  const kanan = hitungEARMata(landmark, LANDMARK.MATA_KANAN);
-  const kiri = hitungEARMata(landmark, LANDMARK.MATA_KIRI);
+export function hitungEAR(landmark: readonly Landmark[], rasioAspek: number = 1): number | null {
+  const kanan = hitungEARMata(landmark, LANDMARK.MATA_KANAN, rasioAspek);
+  const kiri = hitungEARMata(landmark, LANDMARK.MATA_KIRI, rasioAspek);
 
   if (kanan !== null && kiri !== null) return (kanan + kiri) / 2;
   if (kanan !== null) return kanan;

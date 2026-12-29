@@ -129,7 +129,11 @@ export class Pipeline {
   private readonly klasifikasiEkspresi: KlasifikasiEkspresi;
 
   private timer: ReturnType<typeof setInterval> | null = null;
+  private rvfcId: number | null = null;
+  private aktifTrack: MediaStreamTrack | null = null;
   private readonly padaPerubahanVisibilitas: () => void;
+  private readonly padaTrackBerakhir: () => void;
+  private readonly sekarangMonotonik: () => number;
 
   private seq = 0;
   private timestampInferensiTerakhir = -1;
@@ -147,26 +151,43 @@ export class Pipeline {
 
     this.mesin = new MesinWajah(konfigurasi.konfigurasiMesinWajah);
 
-    const durasiKalibrasi = konfigurasi.konfigurasiDeteksi.ear.durasiKalibrasiMs;
-    const mulaiMs = Date.now();
+    this.sekarangMonotonik = () =>
+      typeof performance !== "undefined" && typeof performance.now === "function"
+        ? performance.now()
+        : Date.now();
 
-    this.kalibrasiEar = new KalibrasiEar(konfigurasi.konfigurasiDeteksi.ear, mulaiMs);
+    const durasiKalibrasi = konfigurasi.konfigurasiDeteksi.ear.durasiKalibrasiMs;
+    const mulaiMs = this.sekarangMonotonik();
+
+    this.kalibrasiEar = new KalibrasiEar(
+      konfigurasi.konfigurasiDeteksi.ear,
+      mulaiMs,
+      this.sekarangMonotonik
+    );
     this.klasifikasiMata = new KlasifikasiMata(konfigurasi.konfigurasiDeteksi.ear);
     this.estimatorKepala = new EstimatorKepala(
       konfigurasi.konfigurasiDeteksi.kepala,
       durasiKalibrasi,
-      mulaiMs
+      mulaiMs,
+      this.sekarangMonotonik
     );
     this.klasifikasiEkspresi = new KlasifikasiEkspresi(
       konfigurasi.konfigurasiDeteksi.ekspresi,
       durasiKalibrasi,
-      mulaiMs
+      mulaiMs,
+      this.sekarangMonotonik
     );
 
     this.padaPerubahanVisibilitas = () => {
       // Saat tab kembali terlihat, paksa frame baru dengan timestamp baru.
       // Tanpa ini MediaPipe menolak karena timestamp tidak maju.
       this.timestampInferensiTerakhir = -1;
+    };
+
+    this.padaTrackBerakhir = () => {
+      if (this.status === "AKTIF" || this.status === "TERHIDUP") {
+        this.setStatus("TERHIDUP", "Koneksi kamera terputus.");
+      }
     };
   }
 
@@ -222,6 +243,10 @@ export class Pipeline {
       });
       this.video.srcObject = stream;
       await this.video.play();
+
+      const track = stream.getVideoTracks()[0] ?? null;
+      this.aktifTrack = track;
+      track?.addEventListener("ended", this.padaTrackBerakhir);
     } catch (galat) {
       const nama = (galat as { name?: string })?.name;
       if (nama === "NotAllowedError" || nama === "SecurityError") {
@@ -236,6 +261,26 @@ export class Pipeline {
 
     this.setStatus("AKTIF");
     document.addEventListener("visibilitychange", this.padaPerubahanVisibilitas);
+    this.mulaiLoop();
+  }
+
+  private mulaiLoop(): void {
+    const videoRvfc = this.video as VideoDenganRvfc;
+    if (typeof videoRvfc.requestVideoFrameCallback === "function") {
+      const langkah = (_now: number, _metadata: unknown) => {
+        if (this.status !== "AKTIF" && this.status !== "TERHIDUP") return;
+        const sekarang = this.sekarangMonotonik();
+        if (sekarang - this.waktuFrameTerakhir >= this.konfigurasi.intervalInferensiMs) {
+          this.tick();
+        }
+        if (this.status === "AKTIF" || this.status === "TERHIDUP") {
+          this.rvfcId = videoRvfc.requestVideoFrameCallback!(langkah);
+        }
+      };
+      this.rvfcId = videoRvfc.requestVideoFrameCallback(langkah);
+      return;
+    }
+
     this.timer = setInterval(() => this.tick(), this.konfigurasi.intervalInferensiMs);
   }
 
@@ -244,6 +289,15 @@ export class Pipeline {
     if (this.timer !== null) {
       clearInterval(this.timer);
       this.timer = null;
+    }
+    const videoRvfc = this.video as VideoDenganRvfc;
+    if (this.rvfcId !== null && typeof videoRvfc.cancelVideoFrameCallback === "function") {
+      videoRvfc.cancelVideoFrameCallback(this.rvfcId);
+      this.rvfcId = null;
+    }
+    if (this.aktifTrack !== null) {
+      this.aktifTrack.removeEventListener("ended", this.padaTrackBerakhir);
+      this.aktifTrack = null;
     }
     document.removeEventListener("visibilitychange", this.padaPerubahanVisibilitas);
 
@@ -268,7 +322,7 @@ export class Pipeline {
 
   /** Reset seluruh state deteksi untuk memulai sesi baru. */
   resetSesi(): void {
-    const mulaiMs = Date.now();
+    const mulaiMs = this.sekarangMonotonik();
     this.seq = 0;
     this.waktuFrameTerakhir = 0;
     this.timestampInferensiTerakhir = -1;
@@ -304,7 +358,8 @@ export class Pipeline {
       this.setStatus("AKTIF");
     }
 
-    const sekarang = Date.now();
+    const sekarang = this.sekarangMonotonik();
+    const waktuKlienMs = Date.now();
     // Catat waktu frame terakhir; urutan seq dipertahankan agar nomor urut frame
     // dalam sesi tetap monoton naik dan tidak melanggar batasan unik database.
     this.waktuFrameTerakhir = sekarang;
@@ -329,7 +384,10 @@ export class Pipeline {
       throw galat;
     }
 
-    const hasil = landmark !== null ? this.hitungHasil(landmark, timestamp) : this.hasilTanpaWajah(timestamp);
+    const hasil =
+      landmark !== null
+        ? this.hitungHasil(landmark, waktuKlienMs)
+        : this.hasilTanpaWajah(waktuKlienMs);
     this.pendengar.padaHasil?.(hasil);
 
     if (!this.kalibrasiEar.selesai) {
@@ -342,8 +400,8 @@ export class Pipeline {
     const rasioAspek =
       this.video.videoHeight > 0 ? this.video.videoWidth / this.video.videoHeight : 4 / 3;
 
-    // --- EAR + status mata ---
-    const ear = hitungEAR(landmark) ?? 0;
+    // --- EAR + status mata (ruang isotropik memakai rasio aspek video) ---
+    const ear = hitungEAR(landmark, rasioAspek) ?? 0;
     const baseline = this.kalibrasiEar.tambah(ear);
     if (this.kalibrasiEar.selesai) {
       this.klasifikasiMata.tandaiKalibrasiSelesai();
@@ -400,6 +458,13 @@ export class Pipeline {
     this.pendengar.padaStatus?.(status, pesan);
   }
 }
+
+type VideoDenganRvfc = HTMLVideoElement & {
+  requestVideoFrameCallback?: (
+    callback: (now: number, metadata: unknown) => void
+  ) => number;
+  cancelVideoFrameCallback?: (handle: number) => void;
+};
 
 function round3(n: number): number {
   return Math.round(n * 1000) / 1000;

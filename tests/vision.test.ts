@@ -115,6 +115,13 @@ describe("ear: perhitungan EAR", () => {
   it("hitungEAR mengembalikan null ketika tidak ada mata terbaca", () => {
     strictEqual(hitungEAR(landmarkDasar()), null);
   });
+
+  it("EAR mengoreksi rasio aspek ke ruang isotropik", () => {
+    const rasio = 16 / 9;
+    // Lebar 0.1 di ruang ternormalisasi berarti 0.1 * (16/9) di ruang persegi.
+    const l = buatMata(0.1 / rasio, 0.03);
+    dekat(hitungEAR(l, rasio)!, 0.3, 1e-6, "EAR isotropik 16:9");
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -124,16 +124,13 @@ export function hitungMetrikEkspresi(
   const turunMulut = (Math.max(mulutKiri.y, mulutKanan.y) - yMata) / skalaMata;
 
   let bukaMata: number | undefined;
-  const kelopakAtas = landmark[159];
-  const kelopakBawah = landmark[145];
-  if (kelopakAtas && kelopakBawah) {
-    bukaMata = jarak2D(kelopakAtas, kelopakBawah) / skalaMata;
+  if (landmark[159] && landmark[145]) {
+    bukaMata = jarak2D(P(159), P(145)) / skalaMata;
   }
 
   let kerutHidung: number | undefined;
-  const hidungUjung = landmark[LANDMARK.HIDUNG_UJUNG];
-  if (hidungUjung) {
-    kerutHidung = (hidungUjung.y - hidung.y) / skalaMata;
+  if (landmark[LANDMARK.HIDUNG_UJUNG]) {
+    kerutHidung = (P(LANDMARK.HIDUNG_UJUNG).y - hidung.y) / skalaMata;
   }
 
   return {

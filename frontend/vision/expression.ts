@@ -368,3 +368,63 @@ export class KlasifikasiEkspresi {
     };
   }
 }
+
+/** Bentuk minimal kategori blendshape ARKit dari MediaPipe FaceLandmarker. */
+export interface SkorBlendshape {
+  categoryName: string;
+  score: number;
+}
+
+/**
+ * Klasifikasi ekspresi langsung dari skor blendshape ARKit MediaPipe.
+ * Lebih tahan rotasi kepala & perbedaan morfologi dibanding aturan 2D.
+ * Mengembalikan null bila daftar blendshape kosong.
+ */
+export function klasifikasiDariBlendshapes(
+  blendshapes: readonly SkorBlendshape[] | null | undefined
+): { ekspresi: Ekspresi; confidence: number } | null {
+  if (!blendshapes || blendshapes.length === 0) return null;
+
+  const peta = new Map<string, number>();
+  for (const item of blendshapes) {
+    peta.set(item.categoryName, item.score);
+  }
+  const s = (nama: string): number => peta.get(nama) ?? 0;
+
+  const senyum = (s("mouthSmileLeft") + s("mouthSmileRight")) / 2;
+  const rahangBuka = s("jawOpen");
+  const alisDalamNaik = s("browInnerUp");
+  const alisTurun = (s("browDownLeft") + s("browDownRight")) / 2;
+  const mulutTurun = (s("mouthFrownLeft") + s("mouthFrownRight")) / 2;
+  const mataLebar = (s("eyeWideLeft") + s("eyeWideRight")) / 2;
+  const kerutHidung = (s("noseSneerLeft") + s("noseSneerRight")) / 2;
+
+  const kandidat: Array<{ ekspresi: Ekspresi; confidence: number }> = [];
+  if (senyum >= 0.45) {
+    kandidat.push({ ekspresi: "smile", confidence: Math.min(1, 0.5 + senyum * 0.5) });
+  }
+  if (rahangBuka >= 0.4 && alisDalamNaik >= 0.35) {
+    const skor = (rahangBuka + alisDalamNaik) / 2;
+    kandidat.push({ ekspresi: "surprised", confidence: Math.min(1, 0.5 + skor * 0.5) });
+  }
+  if (alisTurun >= 0.45 && rahangBuka < 0.25) {
+    kandidat.push({ ekspresi: "angry", confidence: Math.min(1, 0.5 + alisTurun * 0.5) });
+  }
+  if (mulutTurun >= 0.4 && alisDalamNaik >= 0.25) {
+    const skor = (mulutTurun + alisDalamNaik) / 2;
+    kandidat.push({ ekspresi: "sad", confidence: Math.min(1, 0.5 + skor * 0.5) });
+  }
+  if (mataLebar >= 0.4 && rahangBuka >= 0.3 && alisDalamNaik >= 0.3) {
+    const skor = (mataLebar + rahangBuka + alisDalamNaik) / 3;
+    kandidat.push({ ekspresi: "fear", confidence: Math.min(1, 0.5 + skor * 0.5) });
+  }
+  if (kerutHidung >= 0.45) {
+    kandidat.push({ ekspresi: "disgust", confidence: Math.min(1, 0.5 + kerutHidung * 0.5) });
+  }
+
+  if (kandidat.length === 0) {
+    return { ekspresi: "neutral", confidence: 0.85 };
+  }
+  kandidat.sort((a, b) => b.confidence - a.confidence);
+  return kandidat[0];
+}

@@ -20,6 +20,7 @@ import { describe, it } from "node:test";
 import {
   KlasifikasiEkspresi,
   hitungMetrikEkspresi,
+  klasifikasiDariBlendshapes,
 } from "../frontend/vision/expression";
 import {
   KlasifikasiMata,
@@ -183,6 +184,13 @@ describe("ear: histeresis KlasifikasiMata", () => {
     m.reset();
     strictEqual(m.status, "open");
     strictEqual(m.sedangKalibrasi, true);
+  });
+
+  it("histeresis berbasis waktu menahan transisi sebelum durasi tercapai", () => {
+    const m = new KlasifikasiMata(k, 150);
+    strictEqual(m.proses(0.1, 0.3, 0.24, 1000), "open");
+    strictEqual(m.proses(0.1, 0.3, 0.24, 1100), "open");
+    strictEqual(m.proses(0.1, 0.3, 0.24, 1160), "closed");
   });
 });
 
@@ -601,6 +609,42 @@ describe("cv validation: MAE pada landmark sintetis", () => {
 // ---------------------------------------------------------------------------
 // Smoke test lintas-modul
 // ---------------------------------------------------------------------------
+
+describe("expression: klasifikasiDariBlendshapes", () => {
+  it("mengembalikan null bila daftar kosong", () => {
+    strictEqual(klasifikasiDariBlendshapes([]), null);
+    strictEqual(klasifikasiDariBlendshapes(null), null);
+  });
+
+  it("mengklasifikasi smile, surprised, angry, dan neutral", () => {
+    strictEqual(
+      klasifikasiDariBlendshapes([
+        { categoryName: "mouthSmileLeft", score: 0.7 },
+        { categoryName: "mouthSmileRight", score: 0.8 },
+      ])?.ekspresi,
+      "smile"
+    );
+    strictEqual(
+      klasifikasiDariBlendshapes([
+        { categoryName: "jawOpen", score: 0.6 },
+        { categoryName: "browInnerUp", score: 0.5 },
+      ])?.ekspresi,
+      "surprised"
+    );
+    strictEqual(
+      klasifikasiDariBlendshapes([
+        { categoryName: "browDownLeft", score: 0.7 },
+        { categoryName: "browDownRight", score: 0.6 },
+        { categoryName: "jawOpen", score: 0.05 },
+      ])?.ekspresi,
+      "angry"
+    );
+    strictEqual(
+      klasifikasiDariBlendshapes([{ categoryName: "mouthSmileLeft", score: 0.05 }])?.ekspresi,
+      "neutral"
+    );
+  });
+});
 
 describe("integrasi: alur nilai minimum", () => {
   it("urutan nilai yang dipakai pipeline konsisten antar modul", () => {

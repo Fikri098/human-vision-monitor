@@ -85,13 +85,16 @@ export function hitungEAR(landmark: readonly Landmark[], rasioAspek: number = 1)
  */
 export class KlasifikasiMata {
   private readonly konfigurasi: KonfigurasiEar;
+  private readonly histeresisMs: number;
   private kandidat: StatusMata = "open";
   private hitungKandidat = 0;
+  private mulaiKandidatMs: number | null = null;
   private stabil: StatusMata = "open";
   private kalibrasiSelesai = false;
 
-  constructor(konfigurasi: KonfigurasiEar) {
+  constructor(konfigurasi: KonfigurasiEar, histeresisMs: number = 0) {
     this.konfigurasi = konfigurasi;
+    this.histeresisMs = Math.max(0, histeresisMs);
   }
 
   /** Status terakhir yang sudah stabil. */
@@ -113,15 +116,23 @@ export class KlasifikasiMata {
   reset(): void {
     this.kandidat = "open";
     this.hitungKandidat = 0;
+    this.mulaiKandidatMs = null;
     this.stabil = "open";
     this.kalibrasiSelesai = false;
   }
 
   /**
    * Masukkan satu nilai EAR bersama baseline dan ambang sesi.
+   * Bila `histeresisMs > 0` dan `waktuMs` diberikan, kandidat harus bertahan
+   * minimal `histeresisMs` milidetik (konsisten lintas FPS perangkat).
    * @returns status stabil setelah frame ini diproses.
    */
-  proses(ear: number, baselineEar: number, ambangTutup: number): StatusMata {
+  proses(
+    ear: number,
+    baselineEar: number,
+    ambangTutup: number,
+    waktuMs?: number
+  ): StatusMata {
     // Ambang kembali "terbuka" sedikit di atas ambang tutup agar garis
     // batas tidak disentuh berulang kali.
     const ambangBuka = Math.min(this.konfigurasi.earMaksimum, ambangTutup * 1.1);
@@ -140,12 +151,24 @@ export class KlasifikasiMata {
 
     if (kandidatBaru === this.kandidat) {
       this.hitungKandidat += 1;
+      if (this.mulaiKandidatMs === null && waktuMs !== undefined) {
+        this.mulaiKandidatMs = waktuMs;
+      }
     } else {
       this.kandidat = kandidatBaru;
       this.hitungKandidat = 1;
+      this.mulaiKandidatMs = waktuMs ?? null;
     }
 
-    if (this.hitungKandidat >= this.konfigurasi.histeresisFrame) {
+    const tahanCukupFrame = this.hitungKandidat >= this.konfigurasi.histeresisFrame;
+    const tahanCukupWaktu =
+      this.histeresisMs > 0 &&
+      waktuMs !== undefined &&
+      this.mulaiKandidatMs !== null
+        ? waktuMs - this.mulaiKandidatMs >= this.histeresisMs
+        : true;
+
+    if (tahanCukupFrame && tahanCukupWaktu) {
       this.stabil = this.kandidat;
     }
 

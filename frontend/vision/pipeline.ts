@@ -22,6 +22,7 @@
 import {
   KlasifikasiEkspresi,
   hitungMetrikEkspresi,
+  klasifikasiDariBlendshapes,
 } from "./expression.js";
 import {
   KalibrasiEar,
@@ -165,7 +166,7 @@ export class Pipeline {
       mulaiMs,
       this.sekarangMonotonik
     );
-    this.klasifikasiMata = new KlasifikasiMata(konfigurasi.konfigurasiDeteksi.ear);
+    this.klasifikasiMata = new KlasifikasiMata(konfigurasi.konfigurasiDeteksi.ear, 150);
     this.estimatorKepala = new EstimatorKepala(
       konfigurasi.konfigurasiDeteksi.kepala,
       durasiKalibrasi,
@@ -424,11 +425,20 @@ export class Pipeline {
     }
     const baselineEfektif = baseline ?? this.konfigurasi.konfigurasiDeteksi.ear.earMinimum;
     const ambangTutup = hitungAmbangTutup(baselineEfektif, this.konfigurasi.konfigurasiDeteksi.ear);
-    const statusMata = this.klasifikasiMata.proses(ear, baselineEfektif, ambangTutup);
+    const statusMata = this.klasifikasiMata.proses(
+      ear,
+      baselineEfektif,
+      ambangTutup,
+      this.sekarangMonotonik()
+    );
 
-    // --- Ekspresi ---
-    const metrikEkspresi = hitungMetrikEkspresi(landmark, rasioAspek);
-    const hasilEkspresi = this.klasifikasiEkspresi.klasifikasiDenganConfidence(metrikEkspresi);
+    // --- Ekspresi: prioritaskan blendshapes ARKit bila tersedia ---
+    const hasilBlendshape = klasifikasiDariBlendshapes(deteksi.blendshapes);
+    const hasilEkspresi =
+      hasilBlendshape ??
+      this.klasifikasiEkspresi.klasifikasiDenganConfidence(
+        hitungMetrikEkspresi(landmark, rasioAspek)
+      );
     const ekspresi = hasilEkspresi?.ekspresi ?? "neutral";
     const confidenceEkspresi = hasilEkspresi?.confidence ?? 0.5;
 

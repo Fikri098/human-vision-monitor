@@ -85,7 +85,7 @@ export function hitungEAR(landmark: readonly Landmark[], rasioAspek: number = 1)
  */
 export class KlasifikasiMata {
   private readonly konfigurasi: KonfigurasiEar;
-  private readonly histeresisMs: number;
+  private histeresisMs: number;
   private kandidat: StatusMata = "open";
   private hitungKandidat = 0;
   private mulaiKandidatMs: number | null = null;
@@ -95,6 +95,11 @@ export class KlasifikasiMata {
   constructor(konfigurasi: KonfigurasiEar, histeresisMs: number = 0) {
     this.konfigurasi = konfigurasi;
     this.histeresisMs = Math.max(0, histeresisMs);
+  }
+
+  /** Ubah delay transisi status mata (ms) secara dinamis. */
+  aturHisteresisMs(ms: number): void {
+    this.histeresisMs = Math.max(0, ms);
   }
 
   /** Status terakhir yang sudah stabil. */

@@ -76,6 +76,26 @@ export interface OrientasiKepala {
   roll: number;
 }
 
+/** Satu titik landmark tubuh (MediaPipe Pose 33 titik). */
+export interface LandmarkPose extends Landmark {
+  visibility?: number;
+}
+
+/** Mode fokus sensor berdasarkan apa yang terlihat kamera. */
+export type ModeSensor = "WAJAH_SAJA" | "SELURUH_BADAN";
+
+/** Klasifikasi aktivitas tubuh saat mode seluruh badan aktif. */
+export type AktivitasTubuh =
+  | "diam"
+  | "berdiri"
+  | "duduk"
+  | "jongkok"
+  | "berjalan"
+  | "melambai"
+  | "angkat_tangan"
+  | "membungkuk"
+  | "berbaring";
+
 /** Paket data turunan satu frame — inilah yang dikirim ke backend. */
 export interface HasilDeteksi {
   /** Nomor urut frame dalam sesi; mendeteksi frame hilang (lihat API spec 5.2). */
@@ -95,6 +115,10 @@ export interface HasilDeteksi {
   confidenceEkspresi: number;
   /** false bila landmark tidak ditemukan (wajah keluar frame). */
   wajahTerdeteksi: boolean;
+  /** Mode fokus sensor: wajah saja (emosi/mata) atau seluruh badan (aktivitas). */
+  modeSensor?: ModeSensor;
+  /** Aktivitas tubuh terdeteksi saat mode SELURUH_BADAN aktif. */
+  aktivitasTubuh?: AktivitasTubuh | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -112,6 +136,8 @@ export interface KonfigurasiEar {
   faktorAmbangTutup: number;
   /** Histeresis: jumlah frame berturut-turut sebelum status mata berubah. */
   histeresisFrame: number;
+  /** Histeresis berbasis waktu (ms) agar stabil lintas FPS perangkat. */
+  histeresisMs?: number;
   /** Batas bawah/d atas EAR agar ambang tidak divergen pada baseline buruk. */
   earMinimum: number;
   earMaksimum: number;
@@ -139,10 +165,23 @@ export interface KonfigurasiEkspresi {
   ambangAlisTurun: number;
 }
 
+/** Konfigurasi deteksi aktivitas tubuh penuh & delay gerak. */
+export interface KonfigurasiAktivitas {
+  /** Delay (ms) sebelum perubahan aktivitas tubuh dianggap stabil. */
+  delayAktivitasMs: number;
+  /** Batas minimum visibilitas landmark pose (0..1). */
+  minVisibilitas: number;
+  /** Ambang perubahan posisi horizontal pergelangan tangan untuk deteksi melambai. */
+  ambangGerakMelambai: number;
+  /** Ambang gerak pergelangan kaki untuk deteksi berjalan. */
+  ambangGerakBerjalan: number;
+}
+
 export interface KonfigurasiDeteksi {
   ear: KonfigurasiEar;
   kepala: KonfigurasiKepala;
   ekspresi: KonfigurasiEkspresi;
+  aktivitas?: KonfigurasiAktivitas;
 }
 
 /** Nilai default — semua dapat diubah lewat Settings (BAB VI 6.3). */
@@ -151,6 +190,7 @@ export const KONFIGURASI_DEFAULT: KonfigurasiDeteksi = {
     durasiKalibrasiMs: 7000,
     faktorAmbangTutup: 0.8,
     histeresisFrame: 2,
+    histeresisMs: 150,
     earMinimum: 0.05,
     earMaksimum: 0.45,
     rasioSquint: 0.9,
@@ -166,5 +206,11 @@ export const KONFIGURASI_DEFAULT: KonfigurasiDeteksi = {
     ambangAlisNaik: 0.012,
     ambangMulutTertutup: 0.6,
     ambangAlisTurun: -0.006,
+  },
+  aktivitas: {
+    delayAktivitasMs: 350,
+    minVisibilitas: 0.5,
+    ambangGerakMelambai: 0.04,
+    ambangGerakBerjalan: 0.035,
   },
 };

@@ -37,6 +37,11 @@ import {
   keRuangPersegi,
 } from "../frontend/vision/headpose";
 import {
+  KlasifikasiAktivitasTubuh,
+  POSE_LANDMARK,
+  tentukanModeSensor,
+} from "../frontend/vision/bodyActivity";
+import {
   evaluasiKualitasSinyal,
   hitungLuminansiRataRata,
 } from "../frontend/vision/quality";
@@ -699,6 +704,105 @@ describe("quality: evaluasi pencahayaan", () => {
     strictEqual(evaluasiKualitasSinyal(55).level, "REDUP");
     strictEqual(evaluasiKualitasSinyal(128).level, "BAIK");
     strictEqual(evaluasiKualitasSinyal(245).level, "TERLALU_TERANG");
+  });
+});
+
+describe("bodyActivity: mode adaptif & aktivitas seluruh badan", () => {
+  function buatPoseDasar() {
+    const pose = Array.from({ length: 33 }, () => ({
+      x: 0.5,
+      y: 0.5,
+      z: 0,
+      visibility: 0.9,
+    }));
+    // Postur berdiri tegak default
+    pose[POSE_LANDMARK.BAHU_KIRI] = { x: 0.42, y: 0.28, z: 0, visibility: 0.95 };
+    pose[POSE_LANDMARK.BAHU_KANAN] = { x: 0.58, y: 0.28, z: 0, visibility: 0.95 };
+    pose[POSE_LANDMARK.PINGGUL_KIRI] = { x: 0.44, y: 0.55, z: 0, visibility: 0.95 };
+    pose[POSE_LANDMARK.PINGGUL_KANAN] = { x: 0.56, y: 0.55, z: 0, visibility: 0.95 };
+    pose[POSE_LANDMARK.LUTUT_KIRI] = { x: 0.44, y: 0.78, z: 0, visibility: 0.95 };
+    pose[POSE_LANDMARK.LUTUT_KANAN] = { x: 0.56, y: 0.78, z: 0, visibility: 0.95 };
+    pose[POSE_LANDMARK.KAKI_KIRI] = { x: 0.44, y: 0.95, z: 0, visibility: 0.95 };
+    pose[POSE_LANDMARK.KAKI_KANAN] = { x: 0.56, y: 0.95, z: 0, visibility: 0.95 };
+    pose[POSE_LANDMARK.PERGELANGAN_KIRI] = { x: 0.4, y: 0.52, z: 0, visibility: 0.9 };
+    pose[POSE_LANDMARK.PERGELANGAN_KANAN] = { x: 0.6, y: 0.52, z: 0, visibility: 0.9 };
+    return pose;
+  }
+
+  it("memilih WAJAH_SAJA bila pose null atau lutut tidak terlihat", () => {
+    strictEqual(tentukanModeSensor(null), "WAJAH_SAJA");
+    const tanpaLutut = buatPoseDasar();
+    tanpaLutut[POSE_LANDMARK.LUTUT_KIRI].visibility = 0.1;
+    strictEqual(tentukanModeSensor(tanpaLutut), "WAJAH_SAJA");
+    strictEqual(tentukanModeSensor(buatPoseDasar()), "SELURUH_BADAN");
+  });
+
+  it("mengenali berdiri, duduk, jongkok, angkat tangan, melambai, membungkuk, berbaring", () => {
+    const clf = new KlasifikasiAktivitasTubuh({
+      delayAktivitasMs: 0,
+      minVisibilitas: 0.5,
+      ambangGerakMelambai: 0.04,
+      ambangGerakBerjalan: 0.035,
+    });
+
+    strictEqual(clf.proses(buatPoseDasar(), 1000).aktivitas, "berdiri");
+
+    const duduk = buatPoseDasar();
+    duduk[POSE_LANDMARK.LUTUT_KIRI].y = 0.66;
+    duduk[POSE_LANDMARK.LUTUT_KANAN].y = 0.66;
+    strictEqual(clf.proses(duduk, 1100).aktivitas, "duduk");
+
+    const jongkok = buatPoseDasar();
+    jongkok[POSE_LANDMARK.LUTUT_KIRI].y = 0.58;
+    jongkok[POSE_LANDMARK.LUTUT_KANAN].y = 0.58;
+    strictEqual(clf.proses(jongkok, 1200).aktivitas, "jongkok");
+
+    const angkat = buatPoseDasar();
+    angkat[POSE_LANDMARK.PERGELANGAN_KANAN] = { x: 0.62, y: 0.15, z: 0, visibility: 0.95 };
+    strictEqual(clf.proses(angkat, 1300).aktivitas, "angkat_tangan");
+
+    // Sequence melambai: tangan kanan di atas bahu bergerak kanan -> kiri -> kanan
+    const clfLambai = new KlasifikasiAktivitasTubuh({
+      delayAktivitasMs: 0,
+      minVisibilitas: 0.5,
+      ambangGerakMelambai: 0.04,
+      ambangGerakBerjalan: 0.035,
+    });
+    const xs = [0.6, 0.7, 0.62, 0.72];
+    let hasilLambai = "diam";
+    xs.forEach((x, idx) => {
+      const p = buatPoseDasar();
+      p[POSE_LANDMARK.PERGELANGAN_KANAN] = { x, y: 0.14, z: 0, visibility: 0.95 };
+      hasilLambai = clfLambai.proses(p, 2000 + idx * 120).aktivitas;
+    });
+    strictEqual(hasilLambai, "melambai");
+
+    const membungkuk = buatPoseDasar();
+    membungkuk[POSE_LANDMARK.BAHU_KIRI].x = 0.64;
+    membungkuk[POSE_LANDMARK.BAHU_KANAN].x = 0.78;
+    strictEqual(clf.proses(membungkuk, 2600).aktivitas, "membungkuk");
+
+    const berbaring = buatPoseDasar();
+    berbaring[POSE_LANDMARK.BAHU_KIRI] = { x: 0.2, y: 0.52, z: 0, visibility: 0.95 };
+    berbaring[POSE_LANDMARK.BAHU_KANAN] = { x: 0.2, y: 0.58, z: 0, visibility: 0.95 };
+    berbaring[POSE_LANDMARK.PINGGUL_KIRI] = { x: 0.6, y: 0.52, z: 0, visibility: 0.95 };
+    berbaring[POSE_LANDMARK.PINGGUL_KANAN] = { x: 0.6, y: 0.58, z: 0, visibility: 0.95 };
+    strictEqual(clf.proses(berbaring, 2700).aktivitas, "berbaring");
+  });
+
+  it("delayAktivitasMs menahan perubahan label sampai durasi tercapai", () => {
+    const clf = new KlasifikasiAktivitasTubuh({
+      delayAktivitasMs: 300,
+      minVisibilitas: 0.5,
+      ambangGerakMelambai: 0.04,
+      ambangGerakBerjalan: 0.035,
+    });
+    const angkat = buatPoseDasar();
+    angkat[POSE_LANDMARK.PERGELANGAN_KANAN] = { x: 0.62, y: 0.14, z: 0, visibility: 0.95 };
+
+    strictEqual(clf.proses(angkat, 1000).aktivitas, "diam");
+    strictEqual(clf.proses(angkat, 1200).aktivitas, "diam");
+    strictEqual(clf.proses(angkat, 1350).aktivitas, "angkat_tangan");
   });
 });
 

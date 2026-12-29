@@ -44,10 +44,17 @@ import {
   type KonfigurasiMesinWajah,
 } from "./faceLandmarker.js";
 import {
+  KlasifikasiAktivitasTubuh,
+  KONFIGURASI_AKTIVITAS_DEFAULT,
+} from "./bodyActivity.js";
+import {
   KONFIGURASI_DEFAULT,
+  type AktivitasTubuh,
   type HasilDeteksi,
   type KonfigurasiDeteksi,
   type Landmark,
+  type LandmarkPose,
+  type ModeSensor,
 } from "./types.js";
 
 // ---------------------------------------------------------------------------
@@ -136,6 +143,8 @@ export class Pipeline {
   private readonly klasifikasiMata: KlasifikasiMata;
   private readonly estimatorKepala: EstimatorKepala;
   private readonly klasifikasiEkspresi: KlasifikasiEkspresi;
+  private readonly klasifikasiAktivitas: KlasifikasiAktivitasTubuh;
+  private poseTerakhir: LandmarkPose[] | null = null;
 
   private timer: ReturnType<typeof setInterval> | null = null;
   private rvfcId: number | null = null;
@@ -177,7 +186,10 @@ export class Pipeline {
       mulaiMs,
       this.sekarangMonotonik
     );
-    this.klasifikasiMata = new KlasifikasiMata(konfigurasi.konfigurasiDeteksi.ear, 150);
+    this.klasifikasiMata = new KlasifikasiMata(
+      konfigurasi.konfigurasiDeteksi.ear,
+      konfigurasi.konfigurasiDeteksi.ear.histeresisMs ?? 150
+    );
     this.estimatorKepala = new EstimatorKepala(
       konfigurasi.konfigurasiDeteksi.kepala,
       durasiKalibrasi,
@@ -189,6 +201,9 @@ export class Pipeline {
       durasiKalibrasi,
       mulaiMs,
       this.sekarangMonotonik
+    );
+    this.klasifikasiAktivitas = new KlasifikasiAktivitasTubuh(
+      konfigurasi.konfigurasiDeteksi.aktivitas ?? KONFIGURASI_AKTIVITAS_DEFAULT
     );
 
     this.padaPerubahanVisibilitas = () => {
@@ -333,6 +348,40 @@ export class Pipeline {
     this.mesin.tutup();
   }
 
+  /**
+   * Atur kecepatan sensor (interval inferensi) dan delay gerak secara dinamis.
+   * Nilai di-clamp agar tetap aman bagi browser & responsivitas deteksi.
+   */
+  aturKecepatanDanDelay(opsi: {
+    intervalInferensiMs?: number;
+    histeresisMs?: number;
+    delayAktivitasMs?: number;
+  }): void {
+    if (opsi.intervalInferensiMs !== undefined) {
+      const clamped = Math.max(16, Math.min(1000, Math.round(opsi.intervalInferensiMs)));
+      this.konfigurasi.intervalInferensiMs = clamped;
+      if (this.timer !== null) {
+        clearInterval(this.timer);
+        this.timer = setInterval(() => this.tick(), clamped);
+      }
+    }
+    if (opsi.histeresisMs !== undefined) {
+      this.klasifikasiMata.aturHisteresisMs(opsi.histeresisMs);
+    }
+    if (opsi.delayAktivitasMs !== undefined) {
+      this.klasifikasiAktivitas.aturKonfigurasi({ delayAktivitasMs: opsi.delayAktivitasMs });
+    }
+  }
+
+  /**
+   * Perbarui landmark tubuh (MediaPipe Pose 33 titik) dari stream pose.
+   * Bila seluruh badan terlihat -> mode beralih otomatis ke SELURUH_BADAN.
+   * Bila null / hanya wajah -> kembali fokus ke mode WAJAH_SAJA (emosi/mata).
+   */
+  perbaruiPoseTubuh(pose: LandmarkPose[] | null): void {
+    this.poseTerakhir = pose;
+  }
+
   /** Reset seluruh state deteksi untuk memulai sesi baru. */
   resetSesi(): void {
     const mulaiMs = this.sekarangMonotonik();
@@ -340,10 +389,12 @@ export class Pipeline {
     this.waktuFrameTerakhir = 0;
     this.waktuMulaiKalibrasi = mulaiMs;
     this.timestampInferensiTerakhir = -1;
+    this.poseTerakhir = null;
     this.kalibrasiEar.reset(mulaiMs);
     this.klasifikasiMata.reset();
     this.estimatorKepala.reset(mulaiMs);
     this.klasifikasiEkspresi.reset(mulaiMs);
+    this.klasifikasiAktivitas.reset();
   }
 
   // -------------------------------------------------------------------------
@@ -487,6 +538,14 @@ export class Pipeline {
     const ekspresi = hasilEkspresi?.ekspresi ?? "neutral";
     const confidenceEkspresi = hasilEkspresi?.confidence ?? 0.5;
 
+    const hasilAktivitas = this.klasifikasiAktivitas.proses(
+      this.poseTerakhir,
+      this.sekarangMonotonik()
+    );
+    const modeSensor: ModeSensor = hasilAktivitas.mode;
+    const aktivitasTubuh: AktivitasTubuh | null =
+      modeSensor === "SELURUH_BADAN" ? hasilAktivitas.aktivitas : null;
+
     return {
       seq: this.seq++,
       clientTimestamp: timestamp,
@@ -498,11 +557,17 @@ export class Pipeline {
       ekspresi,
       confidenceEkspresi,
       wajahTerdeteksi: true,
+      modeSensor,
+      aktivitasTubuh,
     };
   }
 
   /** Hasil saat wajah tidak ditemukan (keluar frame). */
   private hasilTanpaWajah(timestamp: number): HasilDeteksi {
+    const hasilAktivitas = this.klasifikasiAktivitas.proses(
+      this.poseTerakhir,
+      this.sekarangMonotonik()
+    );
     return {
       seq: this.seq++,
       clientTimestamp: timestamp,
@@ -514,6 +579,9 @@ export class Pipeline {
       ekspresi: "neutral",
       confidenceEkspresi: 1,
       wajahTerdeteksi: false,
+      modeSensor: hasilAktivitas.mode,
+      aktivitasTubuh:
+        hasilAktivitas.mode === "SELURUH_BADAN" ? hasilAktivitas.aktivitas : null,
     };
   }
 

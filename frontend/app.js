@@ -396,6 +396,7 @@
               padaHasil: terimaHasilDeteksi,
               padaStatus: terimaStatusKamera,
               padaKalibrasi: terimaKalibrasi,
+              padaKualitasSinyal: terimaKualitasSinyal,
             });
           }
           // mulai(): muat WASM/model, minta izin kamera, lalu jalankan loop 30 fps.
@@ -883,6 +884,26 @@
       document.getElementById('calibration-bar').style.width = `${pct}%`;
     }
 
+    function terimaKualitasSinyal(kualitas) {
+      const el = document.getElementById('lighting-status');
+      if (!el || !kualitas) return;
+      const labelMap = {
+        BAIK: 'Baik',
+        REDUP: 'Redup',
+        TERLALU_GELAP: 'Terlalu gelap',
+        TERLALU_TERANG: 'Terlalu terang',
+      };
+      const colorMap = {
+        BAIK: 'font-mono text-emerald-400',
+        REDUP: 'font-mono text-amber-400',
+        TERLALU_GELAP: 'font-mono text-rose-400',
+        TERLALU_TERANG: 'font-mono text-amber-400',
+      };
+      el.textContent = `${labelMap[kualitas.level] || kualitas.level} · ${kualitas.luminansi}`;
+      el.className = colorMap[kualitas.level] || 'font-mono text-slate-400';
+      el.title = kualitas.pesan || '';
+    }
+
     function bulat1(n) { return Math.round(n * 10) / 10; }
 
     function resetGauges() {
@@ -894,6 +915,12 @@
       document.getElementById('frame-counter').textContent = '0';
       document.getElementById('calibration-status').textContent = 'Menunggu kamera';
       document.getElementById('calibration-bar').style.width = '0%';
+      const lightingEl = document.getElementById('lighting-status');
+      if (lightingEl) {
+        lightingEl.textContent = '—';
+        lightingEl.className = 'font-mono text-slate-400';
+        lightingEl.title = '';
+      }
     }
 
     function updateLiveGauges({ eyeState, ear, yaw, pitch, roll, expr, exprIcon, exprConfidence = 0, threshold, faceDetected }) {

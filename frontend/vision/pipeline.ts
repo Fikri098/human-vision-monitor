@@ -32,6 +32,11 @@ import {
 } from "./ear.js";
 import { EstimatorKepala, ekstrakPoseDariMatriks } from "./headpose.js";
 import {
+  evaluasiKualitasSinyal,
+  hitungLuminansiRataRata,
+  type KualitasSinyal,
+} from "./quality.js";
+import {
   KONFIGURASI_MESIN_WAJAH_DEFAULT,
   MesinWajah,
   KesalahanMesinWajah,
@@ -67,6 +72,8 @@ export interface PendengarPipeline {
   padaStatus?: (status: StatusKamera, pesan?: string) => void;
   /** Progres kalibrasi baseline EAR (0..1), untuk UI progress bar. */
   padaKalibrasi?: (progres: number) => void;
+  /** Kualitas pencahayaan / sinyal kamera (dievaluasi berkala ~1 detik). */
+  padaKualitasSinyal?: (kualitas: KualitasSinyal) => void;
 }
 
 export interface KonfigurasiPipeline {
@@ -140,6 +147,8 @@ export class Pipeline {
   private seq = 0;
   private timestampInferensiTerakhir = -1;
   private waktuFrameTerakhir = 0;
+  private waktuKualitasTerakhir = 0;
+  private kanvasKualitas: HTMLCanvasElement | null = null;
   private status: StatusKamera = "IDLE";
 
   constructor(
@@ -394,6 +403,36 @@ export class Pipeline {
 
     if (!this.kalibrasiEar.selesai) {
       this.pendengar.padaKalibrasi?.(this.kalibrasiEar.progres);
+    }
+
+    // Evaluasi kualitas pencahayaan secara ringan (~1 Hz) tanpa menyimpan citra.
+    if (
+      this.pendengar.padaKualitasSinyal &&
+      sekarang - this.waktuKualitasTerakhir >= 1000
+    ) {
+      this.waktuKualitasTerakhir = sekarang;
+      const kualitas = this.sampelKualitasSinyal();
+      if (kualitas !== null) {
+        this.pendengar.padaKualitasSinyal(kualitas);
+      }
+    }
+  }
+
+  private sampelKualitasSinyal(): KualitasSinyal | null {
+    if (typeof document === "undefined" || this.video.readyState < 2) return null;
+    if (this.kanvasKualitas === null) {
+      this.kanvasKualitas = document.createElement("canvas");
+      this.kanvasKualitas.width = 32;
+      this.kanvasKualitas.height = 18;
+    }
+    const ctx = this.kanvasKualitas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    try {
+      ctx.drawImage(this.video, 0, 0, 32, 18);
+      const data = ctx.getImageData(0, 0, 32, 18).data;
+      return evaluasiKualitasSinyal(hitungLuminansiRataRata(data));
+    } catch {
+      return null;
     }
   }
 

@@ -37,6 +37,10 @@ import {
   keRuangPersegi,
 } from "../frontend/vision/headpose";
 import {
+  evaluasiKualitasSinyal,
+  hitungLuminansiRataRata,
+} from "../frontend/vision/quality";
+import {
   KONFIGURASI_DEFAULT,
   LANDMARK,
   type Landmark,
@@ -643,6 +647,26 @@ describe("expression: klasifikasiDariBlendshapes", () => {
       klasifikasiDariBlendshapes([{ categoryName: "mouthSmileLeft", score: 0.05 }])?.ekspresi,
       "neutral"
     );
+  });
+});
+
+describe("quality: evaluasi pencahayaan", () => {
+  it("mengembalikan 0 untuk buffer kosong", () => {
+    strictEqual(hitungLuminansiRataRata([]), 0);
+  });
+
+  it("menghitung luminansi relatif Rec. 709 dengan benar", () => {
+    // 2 piksel putih (255,255,255,255)
+    dekat(hitungLuminansiRataRata([255, 255, 255, 255, 255, 255, 255, 255]), 255, 0.1);
+    // 1 piksel hijau murni (0,255,0,255) -> 0.7152 * 255 ≈ 182.4
+    dekat(hitungLuminansiRataRata([0, 255, 0, 255]), 182.4, 0.1);
+  });
+
+  it("mengklasifikasi level cahaya dengan tepat", () => {
+    strictEqual(evaluasiKualitasSinyal(20).level, "TERLALU_GELAP");
+    strictEqual(evaluasiKualitasSinyal(55).level, "REDUP");
+    strictEqual(evaluasiKualitasSinyal(128).level, "BAIK");
+    strictEqual(evaluasiKualitasSinyal(245).level, "TERLALU_TERANG");
   });
 });
 

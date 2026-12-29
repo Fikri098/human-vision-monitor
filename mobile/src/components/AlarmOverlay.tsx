@@ -37,6 +37,9 @@ export function AlarmOverlay({ visible, onAcknowledge, animation = "fade" }: Pro
             Mata Anda terdeteksi tertutup terlalu lama. Ikuti langkah berikut
             sebelum melanjutkan perjalanan.
           </Text>
+          <Text style={styles.catatan}>
+            Mengakui peringatan tidak mengonfirmasi bahwa Anda sudah beristirahat.
+          </Text>
           <View style={styles.langkah}>
             {LANGKAH.map((teks, indeks) => (
               <View key={teks} style={styles.barisLangkah}>
@@ -48,7 +51,7 @@ export function AlarmOverlay({ visible, onAcknowledge, animation = "fade" }: Pro
             ))}
           </View>
           <PrimaryButton
-            label="Saya sudah istirahat"
+            label="Saya memahami peringatan"
             onPress={onAcknowledge}
             variant="danger"
             style={styles.tombol}
@@ -94,6 +97,12 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 15,
     lineHeight: 22,
+    marginBottom: space.md,
+  },
+  catatan: {
+    color: colors.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
     marginBottom: space.md,
   },
   langkah: { marginBottom: space.lg },

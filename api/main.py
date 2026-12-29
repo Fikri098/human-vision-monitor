@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import logging
 import os
 import re
 from contextlib import asynccontextmanager
@@ -20,6 +21,8 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 
 from . import maintenance, realtime
 from .alerts import kirim_alert_5xx
@@ -46,6 +49,7 @@ from .core import (  # noqa: F401  (re-export untuk kompatibilitas)
     rate_limit_store,
     rate_limiter,
     session_is_timed_out,
+    token_is_revoked,
     verify_access_token,
 )
 from .rate_limit import (  # noqa: F401
@@ -80,6 +84,9 @@ from .maintenance import (  # noqa: F401
     purge_old_records,
     run_cleanup,
 )
+from app.db.database import SessionLocal
+
+logger = logging.getLogger("hvm.api")
 from .routers import admin as admin_router
 from .routers import auth as auth_router
 from .routers import auth_mobile as auth_mobile_router
@@ -326,6 +333,22 @@ def _host_untuk_csp(request: Request) -> str | None:
     return host
 
 
+def _token_tercabut(jti: str | None) -> bool:
+    """Cek apakah jti sudah dicabut.
+
+    Kegagalan database (mis. tabel belum dibuat saat tes) tidak boleh membuat
+    seluruh API error; pencabutan hanya dilewati dan dicatat sebagai warning.
+    """
+    db = SessionLocal()
+    try:
+        return token_is_revoked(db, jti)
+    except SQLAlchemyError:
+        logger.warning("Gagal memeriksa revoked_tokens; cek pencabutan dilewati")
+        return False
+    finally:
+        db.close()
+
+
 # ---------------------------------------------------------------------------
 # Middleware – inject current user into request.state.user & CSRF check
 # ---------------------------------------------------------------------------
@@ -348,8 +371,11 @@ async def auth_and_csrf_middleware(request: Request, call_next):
     elif bearer_token:
         try:
             payload = verify_access_token(bearer_token)
-            request.state.user = payload.get("sub")  # username
-            request.state.auth_scheme = "bearer"
+            if await run_in_threadpool(_token_tercabut, payload.get("jti")):
+                auth_invalid = True
+            else:
+                request.state.user = payload.get("sub")  # username
+                request.state.auth_scheme = "bearer"
         except HTTPException:
             auth_invalid = True
     else:
@@ -359,8 +385,11 @@ async def auth_and_csrf_middleware(request: Request, call_next):
         if cookie_val:
             try:
                 payload = verify_access_token(cookie_val)
-                request.state.user = payload.get("sub")  # username
-                request.state.auth_scheme = "cookie"
+                if await run_in_threadpool(_token_tercabut, payload.get("jti")):
+                    hapus_cookie_auth = True
+                else:
+                    request.state.user = payload.get("sub")  # username
+                    request.state.auth_scheme = "cookie"
             except HTTPException:
                 hapus_cookie_auth = True
         else:

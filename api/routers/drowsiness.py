@@ -8,15 +8,21 @@ Menambah endpoint:
 
 from __future__ import annotations
 
+import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session as OrmSession
 
 from app.db.database import get_db
 from app.db.models import DrowsinessEvent, Session
 
-from ..core import get_user_db
+from ..core import expire_session_if_needed, get_user_db
 
 router = APIRouter()
+
+
+def _sekarang_utc() -> datetime.datetime:
+    """Waktu UTC naive agar konsisten dengan kolom DateTime di database."""
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
 
 def _drowsiness_event_response(event: DrowsinessEvent) -> dict:
@@ -64,6 +70,9 @@ def submit_drowsiness_event(
         raise HTTPException(status_code=404, detail="Session not found")
     if db_session.end_time is not None:
         raise HTTPException(status_code=400, detail="Session has ended")
+    # Sesi yang melewati batas durasi diperlakukan seperti sesi berakhir.
+    if expire_session_if_needed(db, db_session):
+        raise HTTPException(status_code=400, detail="Session has ended")
 
     # Validasi event_type
     valid_types = ["NORMAL", "WARN", "ALARM"]
@@ -81,28 +90,29 @@ def submit_drowsiness_event(
             detail=f"Invalid level. Must be one of: {valid_levels}",
         )
 
-    # Cek apakah event sudah ada untuk frame ini (anti-duplikasi)
-    existing = (
+    sekarang = _sekarang_utc()
+
+    # Satu episode per tipe. Saat event baru datang, episode lama untuk tipe
+    # yang sama ditutup dan durasinya dihitung sampai alert berikutnya. Klien
+    # tidak mengirim sinyal "kembali normal", jadi akhir episode didekati
+    # dengan waktu alert berikutnya.
+    ongoing = (
         db.query(DrowsinessEvent)
         .filter(
             DrowsinessEvent.session_id == session_id,
             DrowsinessEvent.event_type == event_type,
+            DrowsinessEvent.ended_at.is_(None),
         )
+        .order_by(DrowsinessEvent.started_at.desc())
         .first()
     )
-    # Jika event sebelumnya masih ongoing (ended_at is None), update saja
-    if existing and existing.ended_at is None:
-        existing.event_type = event_type
-        existing.level = level
-        existing.ear = ear
-        existing.ear_min = ear
-        existing.yaw = yaw
-        existing.acknowledged = acknowledged
-        db.commit()
-        db.refresh(existing)
-        return _drowsiness_event_response(existing)
+    if ongoing:
+        ongoing.duration_ms = max(
+            0, int((sekarang - ongoing.started_at).total_seconds() * 1000)
+        )
+        ongoing.ended_at = sekarang
 
-    # Buat event baru
+    # Buat event baru untuk episode ini.
     new_event = DrowsinessEvent(
         session_id=session_id,
         event_type=event_type,
@@ -110,7 +120,11 @@ def submit_drowsiness_event(
         ear=ear,
         ear_min=ear,
         yaw=yaw,
+        pitch=pitch,
         acknowledged=acknowledged,
+        started_at=sekarang,
+        ended_at=None,
+        duration_ms=None,
     )
     db.add(new_event)
     db.commit()

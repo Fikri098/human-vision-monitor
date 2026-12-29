@@ -80,6 +80,13 @@ jobs:
           done
           curl -sf http://localhost:8000/health >/dev/null || exit 1
           curl -sf http://localhost:8000/ | grep -q 'HumanVisionMonitor' || exit 1
+          # Halaman dashboard/admin memuat aset ini langsung dari /frontend.
+          # Tanpa pengecekan ini, image bisa "sehat" tapi UI tanpa JS/CSS.
+          curl -sf http://localhost:8000/frontend/app.js -o /dev/null || exit 1
+          curl -sf http://localhost:8000/frontend/ui.js -o /dev/null || exit 1
+          curl -sf http://localhost:8000/frontend/styles.css -o /dev/null || exit 1
+          curl -sf http://localhost:8000/admin | grep -q '/frontend/admin.js' || exit 1
+          curl -sf http://localhost:8000/frontend/admin.js -o /dev/null || exit 1
           curl -sf http://localhost:8000/frontend/dist/vision/pipeline.js | grep -q 'class Pipeline' || exit 1
           curl -sf http://localhost:8000/vendor/mediapipe/face_landmarker.task -o /dev/null || exit 1
 

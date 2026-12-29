@@ -271,6 +271,11 @@ Menjadi platform monitoring perilaku yang **privacy-first**, ringan, dan dapat d
 8. Android MVP (selesai pada tahap pasca-Fase 2): Bearer, ML Kit, batch metrik, alarm, UI; build terverifikasi.
 9. Menyusul: uji runtime perangkat, iOS, admin & PDF di mobile.
 
+**Kriteria selesai untuk item “menyusul”:**
+- Uji runtime perangkat: log dari emulator/perangkat nyata yang merekam login Bearer 200, sesi aktif, frame terkirim ke `/api/v1/mobile/monitoring/frames` 200, alarm WARN/ALARM, dan riwayat terbaca; bukan hanya catatan naratif.
+- iOS: build/install berhasil di macOS/Xcode dan uji kamera + alur monitoring tercatat; prebuild saja belum memenuhi kriteria.
+- Admin & PDF di mobile: endpoint admin dan ekspor PDF dapat diakses dari aplikasi mobile dengan bukti respons dan tampilan, bukan hanya tersedia di web.
+
 ## 14. Dependensi
 - Google MediaPipe Tasks Vision (WASM + model face_landmarker.task)
 - FastAPI, SQLAlchemy, Alembic, PostgreSQL/SQLite
@@ -314,5 +319,6 @@ Menjadi platform monitoring perilaku yang **privacy-first**, ringan, dan dapat d
 | 1.1 | 25 Nov 2026 | Fase 0 (stabilitas UI: bottom-nav, safe-area, toggleCamera, service worker v3, favicon); Fase 1 (label Indonesia, Mode Pengemudi + state machine kantuk, alarm); Fase 2 (tabel `drowsiness_events`, endpoint API drowsiness, integrasi PDF insiden kantuk, settings ambang kantuk, merge migrasi Alembic). Perbaikan inkonsistensi PDF & expression confidence. |
 | 1.2 | 25 Nov 2026 | Fungsionalisasi penuh tombol "Masuk"/"Daftar": parser error kontrak blueprint, CSRF header, refresh sekali pada 401, modal & tombol state, `is_admin` pada status auth, halaman `/admin` + `frontend/admin.js`, kontrak TS `AuthStatus`, service worker `hvm-static-v4` + perbaikan cleanup cache, dan 5 test baru (total 39 passed). |
 | 1.3 | 28 Nov 2026 | Android MVP: autentikasi Bearer (`client=hvm-mobile`), endpoint batch metrik, engine ML Kit/VisionCamera, PERCLOS WARN/ALARM, UI dark glass + alarm getar; versi Expo dipin; 11 unit test & typecheck lulus; `assembleDebug` 4 ABI sukses. Uji runtime perangkat dicatat tertunda; admin/PDF/iOS masuk roadmap berikutnya. |
+| 1.4 | 1 Des 2026 | Mencatat pekerjaan 30 Nov 2026: jalur mekanis R6 (`r6_prepare`, `r6_dry_run`, evaluator), paket deploy produksi tervalidasi, prebuild iOS sukses, dan regresi akhir 82 passed. Status R6, iOS runtime, dan deploy produksi tetap `SIAP — MENUNGGU INPUT`. |
 
 *Dokumen ini disusun sebelum eksekusi lebih lanjut; perubahan harus dicatat di changelog.*

@@ -23,10 +23,11 @@ Dibuat 2026-11-30 (UTC+07). Semua log di folder ini berasal dari **eksekusi nyat
 | `14_production_config_check.md` | Validasi Compose produksi | `config` exit 0, backend hanya loopback, DB/Redis tidak terekspos; deploy sungguhan **SIAP — MENUNGGU INPUT** | eksekusi 2026-11-30 |
 | `15_ios_prebuild.md` | Prebuild proyek iOS lewat WSL Linux | exit 0, `Info.plist` memuat izin kamera; build/runtime iOS **SIAP — MENUNGGU INPUT** | eksekusi 2026-11-30 |
 | `16_regresi_final.md` | Regresi setelah penambahan jalur R6/deploy/iOS | pytest **82 passed**, web 46, mobile 11, typecheck & lint exit 0 | eksekusi 2026-11-30 |
+| `17_android_runtime.txt` | Runtime Android di emulator Pixel_7 (APK debug 0.1.0) + tangkapan layar `17_android_runtime_riwayat.png` | login 200, buat sesi 200, 14× `POST /api/v1/mobile/monitoring/frames` 200, stop 200; DB 180 baris `frame_seq` unik 0–179; `face_detected=0` (feed emulator tanpa wajah) | eksekusi 2026-12-07 |
 
 ## Catatan jujur
 
-- **Android runtime:** bukti berupa catatan tertulis di `PENGUJIAN_DAN_VALIDASI.md` (login 200, 65 frame diproses/terkirim, `POST /api/v1/mobile/monitoring/frames` 200). Sesi ini **tidak** menjalankan ulang emulator, jadi tidak ada log emulator baru di folder ini.
+- **Android runtime:** bukti terbaru ada di `17_android_runtime.txt` — eksekusi nyata di emulator Pixel_7 (Android 17, x86_64): login UI 200, buat sesi 200, 14 batch frame 200, stop 200, dan 180 baris `detection_results` dengan `frame_seq` unik 0–179. Catatan tertulis lama di `PENGUJIAN_DAN_VALIDASI.md` tetap berlaku untuk run sebelumnya (65 frame). Batasan: feed kamera emulator tanpa wajah sehingga `face_detected=0`; bukti ini memvalidasi transport/sesi/persistensi, bukan akurasi deteksi.
 - **iOS runtime:** **SIAP — MENUNGGU INPUT** — prebuild sudah berhasil, tetapi build/install/uji butuh macOS/Xcode/perangkat iOS.
 - **Deploy produksi sungguhan:** **SIAP — MENUNGGU INPUT** — paket deploy-ready sudah divalidasi, tetapi yang teruji tetap simulasi HTTPS lokal dengan sertifikat self-signed.
 - **R6:** jalur persiapan dan uji mekanisme evaluator sudah siap, tetapi metrik produk tetap **SIAP — MENUNGGU INPUT** sampai klip beranotasi, consent, annotator, dan ambang resmi tersedia. Angka pada bukti 13 berasal dari data sintetis dan ditandai bukan bukti akademik.

@@ -15,6 +15,7 @@ Metode: ekstrak teks `word/document.xml` memakai Python standard library (`zipfi
 1. **Selesai (diulang setelah relabel):** `PENGUJIAN_DAN_VALIDASI.docx` diregenerasi dengan `python scripts/docx_stdlib.py convert PENGUJIAN_DAN_VALIDASI.md PENGUJIAN_DAN_VALIDASI.docx PENGUJIAN_DAN_VALIDASI.docx`.
 2. **Selesai (regenerasi dari template backup):** lampiran R6/5 fps ditambahkan ke `Testing_Strategy.docx` dengan mode `append`; isi lengkap tetap di `research/r6/README.md`.
 3. **Masih terbuka (butuh keputusan pemilik):** pastikan `Software_Requirement_Specification.docx` bukan duplikat usang dari `SRS.docx`; jika ya, beri penanda versi. Saya tidak mengubahnya tanpa konfirmasi.
+4. **Selesai (2026-12-07):** `PENGUJIAN_DAN_VALIDASI.docx` diregenerasi ulang setelah penambahan bagian "Runtime Android ulang (2026-12-07)" (`python scripts/docx_stdlib.py convert ...`); penanda `180`, `Pixel_7`, dan `17_android_runtime` terverifikasi ada di `.docx` hasil regenerasi.
 
 ## Status gate
 

@@ -19,6 +19,7 @@ from ..core import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
     ALGORITHM,
     COOKIE_SECURE,
+    MOBILE_CLIENT,
     REFRESH_TOKEN_EXPIRE_MINUTES,
     SECRET_KEY,
     catat_pencabutan,
@@ -64,6 +65,7 @@ def login(
     access_token = jwt.encode(
         {
             "sub": user.username,
+            "type": "access",
             "jti": str(uuid.uuid4()),
             "exp": datetime.datetime.now(datetime.timezone.utc) + access_token_expires,
         },
@@ -126,8 +128,13 @@ def refresh(request: Request, response: Response, db: OrmSession = Depends(get_d
     try:
         payload = jwt.decode(refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
+        token_client = payload.get("client")
         if payload.get("type") != "refresh":
             raise HTTPException(status_code=401, detail="Invalid token type")
+        # Token web tidak memakai klaim `client`; token mobile memakai
+        # MOBILE_CLIENT. Tolak token mobile yang dicoba di endpoint web.
+        if token_client == MOBILE_CLIENT:
+            raise HTTPException(status_code=401, detail="Token client mismatch")
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Refresh token expired")
     except jwt.PyJWTError:
@@ -152,6 +159,18 @@ def refresh(request: Request, response: Response, db: OrmSession = Depends(get_d
                 status_code=401, detail="Refresh token revoked (possible reuse)"
             )
 
+    # Cabut access token lama agar tidak bisa dipakai lagi setelah rotasi.
+    old_access = request.cookies.get("hvm_access_token")
+    if old_access:
+        try:
+            old_jti, old_exp = jti_dari_token(old_access)
+            catat_pencabutan(db, old_jti, old_exp)
+        except IntegrityError:
+            # Sudah tercatat dicabut; bukan masalah.
+            db.rollback()
+        except Exception:
+            db.rollback()
+
     user = db.query(User).filter(User.username == username).first()
     if not user or not user.is_active:
         raise HTTPException(status_code=401, detail="User not found or deactivated")
@@ -171,6 +190,7 @@ def refresh(request: Request, response: Response, db: OrmSession = Depends(get_d
     new_access = jwt.encode(
         {
             "sub": username,
+            "type": "access",
             "jti": str(uuid.uuid4()),
             "exp": datetime.datetime.now(datetime.timezone.utc) + access_token_expires,
         },
@@ -223,12 +243,22 @@ def refresh(request: Request, response: Response, db: OrmSession = Depends(get_d
 
 @router.post("/api/v1/auth/logout", response_model=dict)
 def logout(request: Request, response: Response, db: OrmSession = Depends(get_db)):
+    # Revoke refresh token JTI
     refresh_token = request.cookies.get("hvm_refresh_token")
     if refresh_token:
-        jti, exp = jti_dari_token(refresh_token)
         try:
-            catat_pencabutan(db, jti, exp)
-        except IntegrityError:
+            jti_refresh, exp_refresh = jti_dari_token(refresh_token)
+            catat_pencabutan(db, jti_refresh, exp_refresh)
+        except Exception:
+            db.rollback()
+
+    # Revoke access token JTI if present
+    access_token = request.cookies.get("hvm_access_token")
+    if access_token:
+        try:
+            jti_access, exp_access = jti_dari_token(access_token)
+            catat_pencabutan(db, jti_access, exp_access)
+        except Exception:
             db.rollback()
 
     resp = JSONResponse(content={"status": "ok"})

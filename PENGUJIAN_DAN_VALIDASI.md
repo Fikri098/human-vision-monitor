@@ -62,6 +62,11 @@ black --check api app tests
 - **Alert webhook end-to-end — PASS:** 5xx buatan tetap mengembalikan `SERVER_ERROR` ke klien; webhook menerima payload berisi `method`, `path`, tipe exception, dan timestamp saja—tanpa pesan error rahasia.
 - **Catatan:** simulasi ini memakai sertifikat self-signed dan host lokal, bukan deploy produksi sungguhan. APK debug memerlukan Metro; dua warning `Linking scheme` dari Expo bersifat non-fatal. Deploy produksi dan iOS runtime tetap **SIAP — MENUNGGU INPUT** karena memerlukan infrastruktur/perangkat di luar lingkungan smoke lokal.
 
+### Runtime Android ulang (2026-12-07)
+- **Emulator Pixel_7 (Android 17, x86_64), APK debug 0.1.0 — PASS (transport/sesi):** aplikasi dipasang via `adb install -r`, login lewat UI 200, tab Monitoring tampil, “Mulai monitoring” membuka kamera depan emulator, 14 batch `POST /api/v1/mobile/monitoring/frames` semuanya 200, lalu “Hentikan sesi” memanggil `POST /api/v1/monitoring/stop` 200.
+- **Persistensi — PASS:** UI menampilkan “Frame terkirim: 180”; query DB temporer menunjukkan 180 baris `detection_results`, `frame_seq` unik 0–179 (tanpa duplikat/celah), dan `sessions.end_time` terisi.
+- **Batasan:** feed kamera emulator tidak memuat wajah manusia, sehingga `face_detected=0` dan status selalu NORMAL. Uji ini memvalidasi jalur transport/sesi/persistensi, bukan akurasi deteksi kantuk. Memakai APK debug + Metro + SQLite temporer, bukan build release/PostgreSQL/perangkat fisik. Log lengkap: `docs/bukti/17_android_runtime.txt`.
+
 ### Paket bukti (2026-11-30)
 - Log hasil eksekusi nyata dikumpulkan di `docs/bukti/` dan diindeks di `docs/bukti/README.md`: baseline Git, pytest backend (76 passed), web (46), mobile (11), typecheck, Ruff/Black, smoke Compose, backup/restore, alert webhook, HTTPS smoke, ringkasan Lighthouse 100/100, serta audit `.md` ↔ `.docx`.
 - `PENGUJIAN_DAN_VALIDASI.docx` telah diregenerasi dari `.md`, dan `Testing_Strategy.docx` mendapat lampiran R6; keduanya sudah sinkron pada penanda kunci. Rincian audit ada di `docs/bukti/12_audit_dokumen.md`. Keputusan editorial tentang `Software_Requirement_Specification.docx` masih terbuka.

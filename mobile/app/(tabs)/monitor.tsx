@@ -63,6 +63,17 @@ export default function MonitorScreen() {
   // Status ALARM dipertahankan sampai diakui, walau detector sudah turun.
   const statusTampil: AlertLevel = sesi.alarmAktif ? "ALARM" : sesi.level;
   const sampelTerakhir = useRef(0);
+  const [wajahTerdeteksi, setWajahTerdeteksi] = useState(false);
+
+  const statusSensor = !hasPermission
+    ? "Izin kamera diperlukan"
+    : sesi.fase === "menyiapkan"
+      ? "Menyiapkan sesi..."
+      : sesi.fase !== "aktif"
+        ? "Siap memulai monitoring"
+        : wajahTerdeteksi
+          ? "Monitoring berjalan"
+          : "Wajah tidak terdeteksi";
 
   const detektor = useFaceDetector({
     performanceMode: "fast",
@@ -77,6 +88,7 @@ export default function MonitorScreen() {
       const sekarang = Date.now();
       if (sekarang - sampelTerakhir.current < TARGET_SAMPLE_MS) return;
       sampelTerakhir.current = sekarang;
+      setWajahTerdeteksi(Boolean(sampel.faceDetected));
       const input: FrameInput = {
         ...sampel,
         t: sekarang,
@@ -86,6 +98,10 @@ export default function MonitorScreen() {
     },
     [sesi.onFrame],
   );
+
+  useEffect(() => {
+    if (sesi.fase !== "aktif") setWajahTerdeteksi(false);
+  }, [sesi.fase]);
 
   const frameOutput = useFrameOutput({
     // ML Kit hanya menerima JPEG/YUV_420_888. Format `native` pada emulator
@@ -141,12 +157,19 @@ export default function MonitorScreen() {
           />
         )}
         <View style={styles.overlayAtas}>
-          <Text style={styles.keteranganStatus}>Status deteksi</Text>
-          <StatusPill
-            level={statusTampil}
-            label={LABEL_LEVEL[statusTampil]}
-            berdenyut={sesi.alarmAktif}
-          />
+          <View style={styles.barisStatus}>
+            <Text style={styles.keteranganStatus}>Status kantuk</Text>
+            {(sesi.fase === "aktif" && wajahTerdeteksi) || sesi.alarmAktif ? (
+              <StatusPill
+                level={statusTampil}
+                label={LABEL_LEVEL[statusTampil]}
+                berdenyut={sesi.alarmAktif}
+              />
+            ) : null}
+          </View>
+          <Text style={styles.statusSensor} accessibilityLiveRegion="polite">
+            {statusSensor}
+          </Text>
         </View>
       </View>
 
@@ -242,6 +265,11 @@ const styles = StyleSheet.create({
   latar: { backgroundColor: colors.background, flex: 1 },
   kamera: { backgroundColor: "#0B1020", height: 260, justifyContent: "flex-start" },
   overlayAtas: { padding: space.md },
+  barisStatus: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
   keteranganStatus: {
     color: colors.textMuted,
     fontSize: 11,
@@ -250,6 +278,7 @@ const styles = StyleSheet.create({
     marginBottom: space.xs,
     textTransform: "uppercase",
   },
+  statusSensor: { color: colors.text, fontSize: 14, fontWeight: "600", marginTop: 2 },
   konten: { padding: space.md },
   barisTombol: { flexDirection: "row", marginBottom: space.md },
   tombol: { flexGrow: 1 },

@@ -15,6 +15,7 @@ import { daftarSesi } from "../../src/api/sessions";
 import { ApiError } from "../../src/api/http";
 import { ErrorBanner } from "../../src/components/ErrorBanner";
 import { GlassCard } from "../../src/components/GlassCard";
+import { parseServerDate, totalLevelEvents } from "../../src/history";
 import { MIN_TOUCH, colors, radius, space } from "../../src/theme";
 import type { DrowsinessSummary, Session } from "../../src/types";
 
@@ -27,7 +28,7 @@ const PERIODE: Array<{ nilai: Periode; label: string }> = [
 ];
 
 const formatWaktu = (nilai: string): string => {
-  const tanggal = new Date(nilai);
+  const tanggal = parseServerDate(nilai);
   return Number.isNaN(tanggal.getTime())
     ? nilai
     : tanggal.toLocaleString("id-ID", {
@@ -41,6 +42,7 @@ const formatWaktu = (nilai: string): string => {
 export default function HistoryScreen() {
   const [daftar, setDaftar] = useState<Session[]>([]);
   const [ringkasan, setRingkasan] = useState<Record<number, DrowsinessSummary>>({});
+  const [ringkasanError, setRingkasanError] = useState<string | null>(null);
   const [periode, setPeriode] = useState<Periode>("7");
   const [muat, setMuat] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,17 +57,27 @@ export default function HistoryScreen() {
       const pasangan = await Promise.all(
         sesi.map(async (s) => {
           try {
-            return [s.id, await ringkasanSesi(s.id)] as const;
-          } catch {
-            return null;
+            return { id: s.id, data: await ringkasanSesi(s.id), error: null };
+          } catch (e) {
+            return {
+              id: s.id,
+              data: null,
+              error: e instanceof ApiError ? e.message : "Gagal memuat ringkasan",
+            };
           }
         }),
       );
       setRingkasan(
         pasangan.reduce<Record<number, DrowsinessSummary>>((akumulasi, item) => {
-          if (item) akumulasi[item[0]] = item[1];
+          if (item.data) akumulasi[item.id] = item.data;
           return akumulasi;
         }, {}),
+      );
+      const gagal = pasangan.filter((item) => item.error !== null);
+      setRingkasanError(
+        gagal.length > 0
+          ? `${gagal.length} ringkasan sesi tidak dapat dimuat: ${gagal[0].error}. Tarik layar untuk mencoba lagi.`
+          : null,
       );
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Gagal memuat riwayat");
@@ -84,14 +96,15 @@ export default function HistoryScreen() {
     periode === "all" ? 0 : Date.now() - Number(periode) * 24 * 60 * 60 * 1000;
   const tampil = daftar.filter((s) => {
     if (!batas) return true;
-    const waktu = new Date(s.start_time).getTime();
+    const waktu = parseServerDate(s.start_time).getTime();
+    // Tampilkan sesi yang dimulai dalam rentang N hari terakhir (>= batas).
     return Number.isNaN(waktu) || waktu >= batas;
   });
 
-  const hitungLevel = (level: "WARN" | "ALARM"): number =>
-    tampil.reduce((jumlah, s) => jumlah + (ringkasan[s.id]?.level_counts?.[level] ?? 0), 0);
-  const totalWarn = hitungLevel("WARN");
-  const totalAlarm = hitungLevel("ALARM");
+  const ringkasanTersedia = tampil.filter((s) => ringkasan[s.id]).length;
+  const daftarRingkasan = tampil.map((s) => ringkasan[s.id] ?? null);
+  const totalWarn = totalLevelEvents(daftarRingkasan, "WARN");
+  const totalAlarm = totalLevelEvents(daftarRingkasan, "ALARM");
 
   return (
     <ScrollView
@@ -104,6 +117,7 @@ export default function HistoryScreen() {
         Ringkasan 20 sesi terakhir. Filter periode hanya mengubah tampilan.
       </Text>
       <ErrorBanner pesan={error} />
+      <ErrorBanner pesan={ringkasanError} />
 
       <View style={styles.filter} accessibilityRole="tablist">
         {PERIODE.map(({ nilai, label }) => {
@@ -130,23 +144,32 @@ export default function HistoryScreen() {
         <View style={[styles.ringkasanItem, { backgroundColor: colors.warnSoft }]}>
           <Ionicons name="warning-outline" size={16} color={colors.warn} />
           <Text style={[styles.teksRingkasan, { color: colors.warn }]}>
-            Waspada · {totalWarn}
+            Waspada · {totalWarn ?? "—"}
           </Text>
         </View>
         <View style={[styles.ringkasanItem, { backgroundColor: colors.alarmSoft }]}>
           <Ionicons name="alert-circle-outline" size={16} color={colors.alarm} />
           <Text style={[styles.teksRingkasan, { color: colors.alarm }]}>
-            Alarm · {totalAlarm}
+            Alarm · {totalAlarm ?? "—"}
           </Text>
         </View>
       </View>
+      {tampil.length > 0 && (
+        <Text style={styles.teksKecil}>
+          Ringkasan tersedia untuk {ringkasanTersedia} dari {tampil.length} sesi.
+        </Text>
+      )}
 
       {tampil.length === 0 && !muat && (
         <GlassCard style={styles.kosong}>
           <Ionicons name="time-outline" size={36} color={colors.textSubtle} />
-          <Text style={styles.judulKosong}>Belum ada sesi</Text>
+          <Text style={styles.judulKosong}>
+            {daftar.length > 0 ? "Tidak ada sesi pada periode ini" : "Belum ada sesi"}
+          </Text>
           <Text style={styles.teksKosong}>
-            Sesi yang sudah Anda jalankan akan muncul di sini.
+            {daftar.length > 0
+              ? "Pilih rentang waktu lain untuk melihat sesi sebelumnya."
+              : "Sesi yang sudah Anda jalankan akan muncul di sini."}
           </Text>
         </GlassCard>
       )}
@@ -179,11 +202,11 @@ export default function HistoryScreen() {
             <View style={styles.barisEvent}>
               <Ionicons name="warning-outline" size={14} color={colors.warn} />
               <Text style={[styles.teksEvent, { color: colors.warn }]}>
-                WARN {r?.level_counts?.WARN ?? 0}
+                WARN {r ? r.level_counts?.WARN ?? 0 : "—"}
               </Text>
               <Ionicons name="alert-circle-outline" size={14} color={colors.alarm} />
               <Text style={[styles.teksEvent, { color: colors.alarm }]}>
-                ALARM {r?.level_counts?.ALARM ?? 0}
+                ALARM {r ? r.level_counts?.ALARM ?? 0 : "—"}
               </Text>
             </View>
           </GlassCard>

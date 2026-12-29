@@ -75,13 +75,15 @@ def create_user(
     if not check_rate_limit(f"admin:{client_ip}"):
         raise HTTPException(status_code=429, detail="Rate limit exceeded")
     admin = _require_admin(request, db)
-    if db.query(User).filter(User.username == payload.username).first():
+    norm_username = payload.username.lower().strip()
+    norm_email = payload.email.lower().strip()
+    if db.query(User).filter(User.username == norm_username).first():
         raise HTTPException(status_code=409, detail="Username already exists")
-    if db.query(User).filter(User.email == payload.email).first():
+    if db.query(User).filter(User.email == norm_email).first():
         raise HTTPException(status_code=409, detail="Email already exists")
     user = User(
-        username=payload.username,
-        email=payload.email,
+        username=norm_username,
+        email=norm_email,
         hashed_password=hash_password(payload.password),
         is_active=True,
         is_admin=bool(payload.is_admin),
@@ -149,7 +151,9 @@ def delete_user(user_id: int, request: Request, db: OrmSession = Depends(get_db)
         raise HTTPException(status_code=404, detail="User not found")
     if user.id == admin.id:
         raise HTTPException(status_code=400, detail="Cannot delete own account")
-    db.delete(user)
+    # Soft-delete: mark as inactive instead of hard-delete to avoid FK IntegrityError
+    # when user has existing sessions with RESTRICT foreign key.
+    user.is_active = False
     db.commit()
     _audit(
         db,
@@ -160,7 +164,7 @@ def delete_user(user_id: int, request: Request, db: OrmSession = Depends(get_db)
         details={"username": user.username},
         ip=client_ip,
     )
-    return {"detail": f"User {user_id} deleted"}
+    return {"detail": f"User {user.id} deactivated"}
 
 
 __all__ = ["router", "list_users", "create_user", "update_user", "delete_user"]

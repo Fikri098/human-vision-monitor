@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as OrmSession
 
 from app.db.database import get_db
 from app.db.models import DetectionResult, Session
 
-from ..core import expire_session_if_needed, get_user_db
+from ..core import _as_utc, expire_session_if_needed, get_user_db
 from ..schemas import (
     DetectionResultResponse,
     ListDetectionResultsResponse,
@@ -19,6 +20,7 @@ router = APIRouter()
 
 
 def _detection_response(detection: DetectionResult) -> DetectionResultResponse:
+    captured = _as_utc(detection.captured_at)
     return DetectionResultResponse(
         id=detection.id,
         session_id=detection.session_id,
@@ -32,7 +34,7 @@ def _detection_response(detection: DetectionResult) -> DetectionResultResponse:
         head_yaw=detection.head_yaw,
         head_roll=detection.head_roll,
         face_detected=detection.face_detected,
-        captured_at=detection.captured_at.isoformat() if detection.captured_at else "",
+        captured_at=captured.isoformat() if captured else "",
     )
 
 
@@ -69,6 +71,13 @@ def submit_detection(
             detail=f"Invalid eye_state. Must be one of: {valid_eye_states}",
         )
 
+    # Validate frame_seq: must be non-negative integer
+    if not isinstance(payload.frame_seq, int) or isinstance(payload.frame_seq, bool) or payload.frame_seq < 0:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid frame_seq. Must be a non-negative integer",
+        )
+
     # Validate head_pose if provided
     head_pose_dict = None
     hp_pitch = None
@@ -79,6 +88,17 @@ def submit_detection(
         hp_yaw = payload.head_pose.yaw
         hp_roll = payload.head_pose.roll
         head_pose_dict = {"yaw": hp_yaw, "pitch": hp_pitch, "roll": hp_roll}
+
+    # Cek duplikat frame_seq di dalam sesi ini
+    duplikat = db.query(DetectionResult).filter(
+        DetectionResult.session_id == payload.session_id,
+        DetectionResult.frame_seq == payload.frame_seq,
+    ).first()
+    if duplikat:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Duplicate frame_seq {payload.frame_seq} for session {payload.session_id}",
+        )
 
     detection = DetectionResult(
         session_id=payload.session_id,
@@ -96,7 +116,18 @@ def submit_detection(
         head_roll=hp_roll,
     )
     db.add(detection)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Dua request paralel dengan frame_seq sama: constraint DB menang.
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Duplicate frame_seq {payload.frame_seq} "
+                f"for session {payload.session_id}"
+            ),
+        )
     db.refresh(detection)
 
     return _detection_response(detection)

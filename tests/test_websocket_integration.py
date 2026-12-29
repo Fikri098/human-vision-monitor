@@ -17,8 +17,10 @@ Skenario:
  11. timeout sesi menutup akses
 """
 
+import contextlib
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -40,6 +42,31 @@ def port_terbuka() -> int:
     with socket.socket() as s:
         s.bind((HOST, 0))
         return s.getsockname()[1]
+
+
+@contextlib.contextmanager
+def direktori_sementara():
+    """Direktori sementara dengan pembersihan tahan-lock Windows.
+
+    Uvicorn/SQLite pada Windows kadang masih memegang handle ``ws.db`` sesaat
+    setelah subprocess berhenti (antivirus atau flush OS). ``TemporaryDirectory``
+    langsung gagal dengan ``WinError 32`` pada kondisi itu, jadi penghapusan
+    diulang dengan jeda singkat.
+    """
+    path = Path(tempfile.mkdtemp())
+    try:
+        yield str(path)
+    finally:
+        for percobaan in range(40):
+            try:
+                shutil.rmtree(path)
+                break
+            except FileNotFoundError:
+                break
+            except OSError:
+                if percobaan == 39:
+                    raise
+                time.sleep(0.1)
 
 
 def http(port: int, path: str, data=None, headers=None, cookies=None):
@@ -158,7 +185,7 @@ def main() -> int:
     def cek(nama, ok, ket=""):
         hasil.append((nama, ok, ket))
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with direktori_sementara() as tmp:
         db = Path(tmp) / "ws.db"
         env = dict(os.environ)
         env["DATABASE_URL"] = f"sqlite:///{db.as_posix()}"

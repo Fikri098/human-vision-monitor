@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from typing import Any, NamedTuple, Optional
 from urllib.parse import urlsplit
@@ -22,11 +23,13 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import func
 from sqlalchemy.orm import Session as OrmSession
 
-from app.db.database import get_db
+from app.db.database import SessionLocal, get_db
 from app.db.models import DetectionResult, Session, User
 
+logger = logging.getLogger("hvm.realtime")
+
 from .connection_manager import ConnectionManager
-from .core import ALGORITHM, SECRET_KEY, expire_session_if_needed
+from .core import ALGORITHM, SECRET_KEY, expire_session_if_needed, token_is_revoked
 from .detection_buffer import (
     DetectionBuffer,
     FLUSH_INTERVAL_SECONDS,
@@ -59,6 +62,7 @@ async def _periodic_flush():
             detection_buffer.flush_all(db)
         except Exception:
             db.rollback()
+            logger.exception("Periodic flush detections gagal")
         finally:
             db.close()
 
@@ -88,11 +92,14 @@ def parse_head_pose(head_pose: Any) -> Optional[dict]:
 
 
 def proses_detection(
-    db: OrmSession,
+    db: Optional[OrmSession],
     session_id: int,
     message: dict,
     mgr: ConnectionManager,
 ) -> HasilProses:
+    # Frame individual di-buffer di memori dan baru ditulis oleh flusher,
+    # jadi jalur ini tidak membutuhkan sesi database.
+    del db
     frame_seq = message.get("frame_seq")
     eye_state = message.get("eye_state")
 
@@ -246,9 +253,22 @@ async def verify_ws_token(websocket: WebSocket) -> Optional[str]:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username = payload.get("sub")
-        return username
     except jwt.PyJWTError:
         return None
+
+    if not username:
+        return None
+
+    # Token yang sudah dicabut (logout/rotasi) tidak boleh membuka WebSocket.
+    db = SessionLocal()
+    try:
+        if token_is_revoked(db, payload.get("jti")):
+            return None
+    except Exception:
+        logger.exception("Gagal memeriksa revoked_tokens pada WebSocket")
+    finally:
+        db.close()
+    return username
 
 
 ws_router = APIRouter()
@@ -269,9 +289,11 @@ async def websocket_detection(websocket: WebSocket):
 
     await websocket.accept()
 
-    db_gen = get_db()
-    db = next(db_gen)
     session_id: int | None = None
+
+    # Fase inisialisasi memakai sesi DB singkat. Setelah init selesai, koneksi
+    # dikembalikan ke pool agar tidak tertahan selama umur koneksi WebSocket.
+    db = SessionLocal()
     try:
         user = db.query(User).filter(User.username == username).first()
         if not user or not user.is_active:
@@ -335,7 +357,10 @@ async def websocket_detection(websocket: WebSocket):
                 "ping_interval_seconds": WS_PING_INTERVAL_SECONDS,
             }
         )
+    finally:
+        db.close()
 
+    try:
         while True:
             try:
                 message = await websocket.receive_json()
@@ -371,15 +396,34 @@ async def websocket_detection(websocket: WebSocket):
                 continue
 
             if msg_type == "detection":
-                aksi = proses_detection(db, session_id, message, manager)
+                aksi = proses_detection(None, session_id, message, manager)
                 if aksi.kirim is not None and not await kirim(session_id, aksi.kirim):
                     break
                 if aksi.lanjut is False:
                     break
 
             elif msg_type == "buffered_data":
-                aksi = proses_buffered(db, session_id, message, manager)
+                msg_db = SessionLocal()
+                try:
+                    aksi = proses_buffered(msg_db, session_id, message, manager)
+                except Exception:
+                    msg_db.rollback()
+                    logger.exception(
+                        "Gagal menyimpan buffered_data sesi %s", session_id
+                    )
+                    aksi = HasilProses(
+                        {
+                            "type": "error",
+                            "code": "DB_ERROR",
+                            "message": "Failed to persist buffered data",
+                        },
+                        lanjut=False,
+                    )
+                finally:
+                    msg_db.close()
                 if aksi.kirim is not None and not await kirim(session_id, aksi.kirim):
+                    break
+                if aksi.lanjut is False:
                     break
 
             elif msg_type == "camera_status":
@@ -405,12 +449,17 @@ async def websocket_detection(websocket: WebSocket):
                     break
     finally:
         if session_id is not None:
+            cleanup_db = SessionLocal()
             try:
-                detection_buffer.flush(session_id, db)
+                detection_buffer.flush(session_id, cleanup_db)
             except Exception:
-                db.rollback()
+                cleanup_db.rollback()
+                logger.exception(
+                    "Gagal flush buffer saat disconnect sesi %s", session_id
+                )
+            finally:
+                cleanup_db.close()
             await manager.disconnect(session_id)
-        db.close()
 
 
 __all__ = [

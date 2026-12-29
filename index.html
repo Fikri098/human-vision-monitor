@@ -276,11 +276,11 @@
       <div class="bg-slate-800/80 rounded-2xl border border-slate-700 p-4 mb-6">
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tanggal Mulai</label>
+            <label for="report-start-date" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tanggal Mulai</label>
             <input type="date" id="report-start-date" class="input">
           </div>
           <div>
-            <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tanggal Akhir</label>
+            <label for="report-end-date" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tanggal Akhir</label>
             <input type="date" id="report-end-date" class="input">
           </div>
           <button onclick="loadDashboardMetrics(true)" class="btn btn-primary col-span-2">Segarkan dengan Filter</button>
@@ -425,19 +425,19 @@
 
       <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6 shadow-lg space-y-5">
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Ambang Batas EAR (Eye Closure Threshold)</label>
+          <label for="set-ear-threshold" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Ambang Batas EAR (Eye Closure Threshold)</label>
           <input type="number" step="0.01" id="set-ear-threshold" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" placeholder="0.20">
           <p class="text-xs text-slate-500 mt-1">Nilai di bawah ambang ini diklasifikasikan sebagai mata tertutup / mengantuk.</p>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Ambang Batas Yaw Kepala (Menoleh Kiri/Kanan dalam Derajat)</label>
+          <label for="set-yaw-threshold" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Ambang Batas Yaw Kepala (Menoleh Kiri/Kanan dalam Derajat)</label>
           <input type="number" step="1" id="set-yaw-threshold" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" placeholder="15.0">
           <p class="text-xs text-slate-500 mt-1">Toleransi menoleh sebelum dianggap tidak fokus pada layar.</p>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Batas Waktu Sesi Otomatis (Menit)</label>
+          <label for="set-timeout-minutes" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Batas Waktu Sesi Otomatis (Menit)</label>
           <input type="number" step="1" id="set-timeout-minutes" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" placeholder="30">
           <p class="text-xs text-slate-500 mt-1">Durasi maksimal sebelum sesi otomatis ditutup jika tidak ada aktivitas.</p>
         </div>
@@ -448,19 +448,19 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Ambang PERCLOS</label>
+          <label for="set-perclos-threshold" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Ambang PERCLOS</label>
           <input type="number" step="0.05" min="0.05" max="0.95" id="set-perclos-threshold" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" placeholder="0.35">
           <p class="text-xs text-slate-500 mt-1">Rasio frame mata tertutup dalam jendela 30 detik sebelum peringatan (0.05–0.95).</p>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Durasi Minimal Mata Tertutup (ms)</label>
+          <label for="set-minimal-tertutup-ms" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Durasi Minimal Mata Tertutup (ms)</label>
           <input type="number" step="100" min="500" max="10000" id="set-minimal-tertutup-ms" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" placeholder="1500">
           <p class="text-xs text-slate-500 mt-1">Lama mata terus tertutup sebelum status WARN dipicu.</p>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Cooldown Peringatan (ms)</label>
+          <label for="set-cooldown-peringatan-ms" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Cooldown Peringatan (ms)</label>
           <input type="number" step="500" min="0" max="60000" id="set-cooldown-peringatan-ms" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500" placeholder="5000">
           <p class="text-xs text-slate-500 mt-1">Jeda sebelum alarm kantuk berikutnya dapat dipicu kembali.</p>
         </div>
@@ -514,30 +514,30 @@
   </main>
 
   <!-- Auth Modal Dialog -->
-  <div id="auth-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div id="auth-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative modal-panel">
-      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+      <button type="button" onclick="closeAuthModal()" aria-label="Tutup dialog autentikasi" class="absolute top-4 right-4 text-slate-400 hover:text-white">
         ✕
       </button>
       <h3 id="modal-title" class="text-lg font-bold text-white mb-4">Masuk ke Akun</h3>
       
       <form id="auth-form" onsubmit="submitAuthForm(event)" class="space-y-4">
         <div>
-          <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Username / Identifier</label>
+          <label for="auth-identifier" class="block text-xs uppercase font-semibold text-slate-400 mb-1">Username atau email</label>
           <input type="text" id="auth-identifier" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
         </div>
 
         <div id="email-field-wrapper" class="hidden">
-          <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Alamat Email</label>
+          <label for="auth-email" class="block text-xs uppercase font-semibold text-slate-400 mb-1">Alamat Email</label>
           <input type="email" id="auth-email" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
         </div>
 
         <div>
-          <label class="block text-xs uppercase font-semibold text-slate-400 mb-1">Password</label>
+          <label for="auth-password" class="block text-xs uppercase font-semibold text-slate-400 mb-1">Password</label>
           <input type="password" id="auth-password" required minlength="8" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
         </div>
 
-        <div id="auth-error-msg" class="text-xs text-rose-400 hidden"></div>
+        <div id="auth-error-msg" class="text-xs text-rose-400 hidden" role="alert" aria-live="assertive"></div>
 
         <button type="submit" id="auth-submit-btn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 font-semibold rounded-xl text-white transition shadow-md">
           Masuk
@@ -553,8 +553,9 @@
         <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.3 3.9L2.6 17.4A2 2 0 004.3 20.4h15.4a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
       </div>
       <h3 id="alarm-kantuk-judul" class="text-xl font-bold text-white">ALARM KANTUK</h3>
-      <p id="alarm-kantuk-isi" class="mt-2 text-sm leading-relaxed text-slate-300">Mata Anda terdeteksi tertutup terlalu lama. Berhenti dan istirahat sebelum melanjutkan perjalanan.</p>
-      <button type="button" onclick="akuiAlarmKantuk()" class="mt-5 min-h-[48px] w-full rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300">Saya sudah istirahat</button>
+      <p id="alarm-kantuk-isi" class="mt-2 text-sm leading-relaxed text-slate-300">Mata Anda terdeteksi tertutup terlalu lama. Jika sedang berkendara, berhenti di tempat aman dan istirahat sebelum melanjutkan.</p>
+      <p class="mt-3 text-xs leading-relaxed text-slate-400">Mengakui peringatan tidak mengonfirmasi bahwa Anda sudah beristirahat.</p>
+      <button type="button" onclick="akuiAlarmKantuk()" class="mt-5 min-h-[48px] w-full rounded-xl bg-rose-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-300">Saya memahami peringatan</button>
     </div>
   </div>
 

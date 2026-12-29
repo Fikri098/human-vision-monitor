@@ -1,5 +1,6 @@
 """Regresi untuk pengamanan P0: cache, CSP, config produksi, dan filter tanggal."""
 
+import datetime
 from pathlib import Path
 
 import pytest
@@ -79,5 +80,11 @@ def test_filter_format_tanggal_salah_ditolak() -> None:
 
 
 def test_filter_satu_tanggal_diperbolehkan() -> None:
-    assert validasi_rentang_tanggal("2026-02-01", None) is None
-    assert validasi_rentang_tanggal(None, "2026-02-28") is None
+    assert validasi_rentang_tanggal("2026-02-01", None) == (
+        datetime.date(2026, 2, 1),
+        None,
+    )
+    assert validasi_rentang_tanggal(None, "2026-02-28") == (
+        None,
+        datetime.date(2026, 2, 28),
+    )

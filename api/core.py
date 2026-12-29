@@ -242,6 +242,16 @@ def catat_pencabutan(db: OrmSession, jti: str, exp: datetime.datetime) -> None:
     db.commit()
 
 
+def token_is_revoked(db: OrmSession, jti: str | None) -> bool:
+    """True bila ``jti`` sudah dicabut (logout/rotasi token)."""
+    if not jti:
+        return False
+    return (
+        db.query(RevokedToken.id).filter(RevokedToken.token_jti == jti).first()
+        is not None
+    )
+
+
 def get_user_db(username: str, db: OrmSession) -> User:
     user = db.query(User).filter(User.username == username).first()
     if not user:

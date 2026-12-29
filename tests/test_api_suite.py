@@ -20,7 +20,7 @@ from starlette.requests import Request  # noqa: E402
 from starlette.responses import Response  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 
-from app.db.models import Base  # noqa: E402
+from app.db.models import Base, User  # noqa: E402
 from api.main import (  # noqa: E402
     _is_trusted_proxy,
     register,
@@ -218,6 +218,20 @@ def test_sessions_detection_and_reporting():
 def test_settings_crud():
     db = create_test_db()
     req = create_mock_request(user="admin", client_ip="192.168.1.30")
+    res = Response()
+
+    # Seed an admin user so the admin-only update is authorized.
+    register(
+        RegisterPayload(
+            username="admin", email="admin@example.com", password="password123"
+        ),
+        req,
+        res,
+        db,
+    )
+    admin = db.query(User).filter(User.username == "admin").first()
+    admin.is_admin = True
+    db.commit()
 
     # 1. Get default settings
     initial = get_settings(req, db)
@@ -225,19 +239,40 @@ def test_settings_crud():
     assert initial["settings"]["ear_threshold"] == "0.20"
     assert initial["settings"]["yaw_threshold"] == "15.0"
 
-    # 2. Update settings
+    # 2. Update valid settings (admin)
     updated = update_settings(
         req,
         {
             "ear_threshold": "0.24",
             "yaw_threshold": "20.0",
-            "new_custom_setting": "custom_val",
         },
         db,
     )
     assert updated["settings"]["ear_threshold"] == "0.24"
     assert updated["settings"]["yaw_threshold"] == "20.0"
-    assert updated["settings"]["new_custom_setting"] == "custom_val"
+
+    # 3. Unknown key ditolak (validasi whitelist)
+    try:
+        update_settings(req, {"new_custom_setting": "custom_val"}, db)
+        raise AssertionError("Unknown setting key should be rejected")
+    except HTTPException as e:
+        assert e.status_code == 400
+
+    # 4. Non-admin tidak boleh mengubah settings
+    req_user = create_mock_request(user="biasa", client_ip="192.168.1.31")
+    register(
+        RegisterPayload(
+            username="biasa", email="biasa@example.com", password="password123"
+        ),
+        req_user,
+        res,
+        db,
+    )
+    try:
+        update_settings(req_user, {"ear_threshold": "0.30"}, db)
+        raise AssertionError("Non-admin should be forbidden")
+    except HTTPException as e:
+        assert e.status_code == 403
 
 
 def main():

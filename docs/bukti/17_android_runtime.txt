@@ -1,0 +1,104 @@
+UJI RUNTIME ANDROID — HumanVisionMonitor
+========================================
+Waktu eksekusi : 2026-12-07 12:43:17 s/d 12:44:02 (UTC+07)
+Dijalankan oleh: sesi agen OpenCode
+Jenis bukti    : log eksekusi nyata emulator + backend + query DB (bukan catatan lama)
+
+LINGKUNGAN
+----------
+AVD            : Pixel_7 (emulator, GPU swiftshader_indirect, back camera emulated)
+Model          : sdk_gphone16k_x86_64
+Android        : 17 (SDK 37), ABI x86_64
+Transport app  : adb reverse tcp:8081 (Metro) + adb reverse tcp:8000 (API)
+APK            : mobile/android/app/build/outputs/apk/debug/app-debug.apk
+                 versionName=0.1.0, versionCode=1, minSdk=24, targetSdk=36, 104.461.127 byte
+Backend        : uvicorn api.main:app 127.0.0.1:8000
+Database       : sqlite:///C:/Users/fikri/AppData/Local/Temp/opencode/hvm_runtime_test.db
+                 (DB temporer di luar repo; bukan data produksi)
+Akun uji       : runtime_verifier (dibuat pada sesi persiapan, HTTP 201)
+
+LANGKAH
+-------
+1. Emulator Pixel_7 di-boot; `adb wait-for-device` + `sys.boot_completed=1`.
+2. `adb install -r app-debug.apk` -> Success.
+3. Metro dijalankan ulang; aplikasi di-force-stop lalu dijalankan ulang agar
+   bundle diambil dari Metro (percobaan pertama gagal karena Metro belum siap:
+   "Unable to load script", dicatat sebagai kendala, bukan kelulusan).
+4. Layar login tampil. Kredensial diisi lewat UI emulator:
+   - Username: runtime_verifier
+   - Kata sandi: diverifikasi lewat tombol "Tampilkan kata sandi" -> teks persis
+     "RuntimeTest123!" (tidak disimpan di file ini selain sebagai akun uji lokal).
+5. Tombol "Masuk" ditekan -> masuk ke tab Monitoring.
+6. Tombol "Mulai monitoring" ditekan -> sesi berjalan + kamera depan emulator aktif.
+7. Tombol "Hentikan sesi" ditekan setelah 180 frame.
+
+LOG BACKEND (potongan asli, urutan sesuai kejadian)
+---------------------------------------------------
+INFO:     127.0.0.1:52150 - "POST /api/v1/auth/mobile/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "GET /api/v1/sessions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/sessions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "GET /api/v1/detection-results?session_id=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/mobile/monitoring/frames HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57841 - "POST /api/v1/monitoring/stop HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55820 - "GET /api/v1/sessions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55820 - "GET /api/v1/drowsiness/summary?session_id=1 HTTP/1.1" 200 OK
+
+Jumlah request `POST /api/v1/mobile/monitoring/frames`: 14 (semua 200 OK).
+Dua baris terakhir berasal dari pembukaan tab Riwayat setelah sesi berhenti.
+
+UI EMULATOR (dibaca via uiautomator dump)
+-----------------------------------------
+Saat sesi berjalan : "Frame terkirim: 22" ... "Frame terkirim: 91"
+Setelah dihentikan : "Frame terkirim: 180", "Menunggu kirim: 0"
+Status deteksi      : NORMAL (tidak ada wajah pada feed kamera emulator)
+Tab Riwayat         : entri "Sesi Android 7/12/2026, 12.43.17" berlabel "Selesai",
+                      "Mulai: 07 Des, 05.43", "WARN 0", "ALARM 0".
+Tangkapan layar     : 17_android_runtime_riwayat.png (204.190 byte)
+Temuan UI kecil     : jam mulai di tab Riwayat tampil 05.43, yaitu nilai UTC
+                      (12.43 UTC+07). Data DB benar; ini isu tampilan zona waktu
+                      di klien, bukan kehilangan data. Dicatat sebagai temuan,
+                      belum diperbaiki pada sesi ini.
+
+VERIFIKASI DATABASE (query langsung ke DB temporer)
+---------------------------------------------------
+sessions          : id=1, title="Sesi Android 7/12/2026, 12.43.17",
+                    start_time=2026-12-07 05:43:18 (UTC),
+                    end_time=2026-12-07 05:44:01.597445 (UTC), owner_id=1
+detection_results : 180 baris
+frame_seq         : min=0, max=179, count(distinct)=180 -> tidak ada duplikat/celah
+Contoh baris      : (118, session_id=1, frame_seq=117, eye_state='open',
+                     face_detected=0, captured_at=2026-12-07 05:43:47.110000)
+Catatan           : start_time/end_time tersimpan dalam UTC (05:43 = 12:43 UTC+07).
+
+KESIMPULAN
+----------
+- Alur end-to-end mobile -> backend berjalan nyata di emulator:
+  login 200 -> buat sesi 200 -> unggah frame 200 (14 batch) -> stop 200.
+- 180 frame yang dikirim aplikasi tersimpan tepat 180 baris dengan frame_seq unik 0..179.
+- Sesi ditutup dengan end_time terisi.
+- Tidak ada gambar/video yang dikirim; hanya metrik turunan (eye_state, face_detected,
+  captured_at, dll.), sesuai klaim privasi aplikasi.
+
+BATASAN (jujur)
+---------------
+- Kamera emulator menghasilkan feed sintetis tanpa wajah manusia, sehingga
+  face_detected=0 dan status selalu NORMAL. Bukti ini memvalidasi jalur
+  transport/sesi/persistensi, BUKAN akurasi deteksi kantuk.
+- Uji ini memakai APK debug + Metro dari host dan DB SQLite temporer, bukan
+  build release, bukan PostgreSQL, dan bukan perangkat fisik.
+- R6 (validasi metrik akademik) tetap "SIAP — MENUNGGU INPUT": tidak ada klip
+  beranotasi, consent, dua annotator, atau ambang kappa/ICC pada sesi ini.
+- iOS runtime dan deploy produksi tetap "SIAP — MENUNGGU INPUT".

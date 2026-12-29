@@ -26,9 +26,14 @@ def _parse_captured_at(nilai: str | None) -> datetime.datetime | None:
     if not nilai:
         return None
     try:
-        return datetime.datetime.fromisoformat(nilai)
+        dt = datetime.datetime.fromisoformat(nilai)
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid captured_at format")
+    # Simpan sebagai UTC naive agar konsisten dengan kolom DateTime database.
+    # Nilai tanpa offset dianggap UTC (klien mengirim ISO 8601 dengan Z).
+    if dt.tzinfo is None:
+        return dt
+    return dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
 
 
 @router.post("/api/v1/mobile/monitoring/frames", response_model=dict)
@@ -75,22 +80,25 @@ def submit_mobile_frames(
         if frame.frame_seq in sudah_ada:
             continue
         kepala = frame.head_pose.model_dump() if frame.head_pose else None
-        items.append(
-            DetectionResult(
-                session_id=sesi.id,
-                frame_seq=frame.frame_seq,
-                eye_state=frame.eye_state,
-                face_detected=frame.face_detected,
-                eye_aspect_ratio=frame.eye_aspect_ratio,
-                expression=frame.expression,
-                expression_confidence=frame.expression_confidence,
-                head_pose=kepala,
-                head_pitch=kepala.get("pitch") if kepala else None,
-                head_yaw=kepala.get("yaw") if kepala else None,
-                head_roll=kepala.get("roll") if kepala else None,
-                captured_at=_parse_captured_at(frame.captured_at),
-            )
+        captured = _parse_captured_at(frame.captured_at)
+        kolom = dict(
+            session_id=sesi.id,
+            frame_seq=frame.frame_seq,
+            eye_state=frame.eye_state,
+            face_detected=frame.face_detected,
+            eye_aspect_ratio=frame.eye_aspect_ratio,
+            expression=frame.expression,
+            expression_confidence=frame.expression_confidence,
+            head_pose=kepala,
+            head_pitch=kepala.get("pitch") if kepala else None,
+            head_yaw=kepala.get("yaw") if kepala else None,
+            head_roll=kepala.get("roll") if kepala else None,
         )
+        # Jangan set captured_at=None: itu menimpa server_default dan membuat
+        # kolom NULL. Biarkan default server yang mengisi bila klien kosong.
+        if captured is not None:
+            kolom["captured_at"] = captured
+        items.append(DetectionResult(**kolom))
 
     diterima = _commit_detections(db, items)
     dilewati = len(payload.frames) - diterima

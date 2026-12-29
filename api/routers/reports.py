@@ -35,25 +35,30 @@ router = APIRouter()
 
 def validasi_rentang_tanggal(
     start_date: Optional[str], end_date: Optional[str]
-) -> None:
-    """Validasi filter periode sebelum dipakai query database."""
-    if not start_date or not end_date:
-        return
+) -> tuple[datetime.date | None, datetime.date | None] | None:
+    """Validasi filter periode sebelum dipakai query database.
+
+    Mengizinkan filter satu sisi (hanya ``start_date`` atau ``end_date``).
+    Returns tuple ``(mulai, akhir)`` jika minimal satu filter diisi, atau None.
+    """
+    if not start_date and not end_date:
+        return None
     try:
-        mulai = datetime.date.fromisoformat(start_date)
-        akhir = datetime.date.fromisoformat(end_date)
+        mulai = datetime.date.fromisoformat(start_date) if start_date else None
+        akhir = datetime.date.fromisoformat(end_date) if end_date else None
     except ValueError as exc:
         raise HTTPException(
             status_code=400,
             detail="Format tanggal harus YYYY-MM-DD",
             headers={"X-Error-Code": "BAD_REQUEST"},
         ) from exc
-    if mulai > akhir:
+    if mulai is not None and akhir is not None and mulai > akhir:
         raise HTTPException(
             status_code=400,
             detail="Tanggal mulai tidak boleh setelah tanggal akhir",
             headers={"X-Error-Code": "BAD_REQUEST"},
         )
+    return (mulai, akhir)
 
 
 @router.get("/api/v1/report/summary")
@@ -67,17 +72,27 @@ def report_summary(
     user = getattr(request.state, "user", None)
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required")
-    validasi_rentang_tanggal(start_date, end_date)
+
+    parsed = validasi_rentang_tanggal(start_date, end_date)
     db_user = get_user_db(user, db)
 
     # Filter sessions owned by user
     query = db.query(Session).filter(Session.owner_id == db_user.id)
     if session_id:
         query = query.filter(Session.id == session_id)
-    if start_date:
-        query = query.filter(Session.start_time >= start_date)
-    if end_date:
-        query = query.filter(Session.start_time <= end_date)
+    if parsed:
+        mulai_date, akhir_date = parsed
+        # Gunakan compare dengan tanggal penuh: mulai hari mulai sampai akhir hari
+        if mulai_date is not None:
+            query = query.filter(
+                Session.start_time
+                >= datetime.datetime.combine(mulai_date, datetime.time.min)
+            )
+        if akhir_date is not None:
+            query = query.filter(
+                Session.start_time
+                <= datetime.datetime.combine(akhir_date, datetime.time.max)
+            )
 
     sessions = query.all()
     session_ids = [s.id for s in sessions]

@@ -11,5 +11,5 @@
     "rootDir": "src",
     "outDir": ".test-build"
   },
-  "include": ["src/vision/**/*.ts"]
+  "include": ["src/history.ts", "src/vision/**/*.ts", "src/hooks/__tests__/**/*.ts"]
 }

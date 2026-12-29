@@ -168,9 +168,13 @@
     }
 
     let authMode = 'login';
+    let authModalOpener = null;
     function openAuthModal(mode) {
       authMode = mode;
       const modal = document.getElementById('auth-modal');
+      authModalOpener = document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
       modal.classList.remove('hidden');
       modal.classList.add('flex', 'modal-visible');
       document.getElementById('modal-title').textContent = mode === 'login' ? 'Masuk ke Akun' : 'Daftar Akun Baru';
@@ -203,7 +207,41 @@
       errorMsg.textContent = '';
       errorMsg.classList.add('hidden');
       document.getElementById('auth-password').value = '';
+      if (authModalOpener && authModalOpener.isConnected && authModalOpener.getClientRects().length) {
+        authModalOpener.focus();
+      }
+      authModalOpener = null;
     }
+
+    document.getElementById('auth-modal').addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeAuthModal();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const modal = event.currentTarget;
+      const fokusable = Array.from(modal.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+      )).filter(function (elemen) {
+        return elemen.getClientRects().length > 0;
+      });
+      if (!fokusable.length) {
+        event.preventDefault();
+        return;
+      }
+
+      const pertama = fokusable[0];
+      const terakhir = fokusable[fokusable.length - 1];
+      if (event.shiftKey && (document.activeElement === pertama || !modal.contains(document.activeElement))) {
+        event.preventDefault();
+        terakhir.focus();
+      } else if (!event.shiftKey && (document.activeElement === terakhir || !modal.contains(document.activeElement))) {
+        event.preventDefault();
+        pertama.focus();
+      }
+    });
 
     async function submitAuthForm(e) {
       e.preventDefault();
@@ -930,7 +968,12 @@
     }
 
     // --- Dashboard Analytics ---
+    // Satu sesi bisa difokuskan dari tombol "Laporan" di tab Riwayat. Nilainya
+    // hanya dipakai sekali oleh pemuatan dashboard berikutnya.
+    let filterSesiSekali = null;
     async function loadDashboardMetrics(useFilter) {
+      const sesiId = filterSesiSekali;
+      filterSesiSekali = null;
       let startDate, endDate;
       if (useFilter) {
         startDate = document.getElementById('report-start-date')?.value || '';
@@ -942,8 +985,10 @@
       }
       const chip = document.getElementById('filter-chip');
       if (chip) {
-        if (startDate || endDate) {
-          chip.textContent = `Filter: ${startDate || '…'} s/d ${endDate || '…'}`;
+        if (startDate || endDate || sesiId) {
+          chip.textContent = sesiId
+            ? `Sesi #${sesiId}`
+            : `Filter: ${startDate || '…'} s/d ${endDate || '…'}`;
           chip.classList.remove('hidden');
         } else {
           chip.classList.add('hidden');
@@ -953,6 +998,7 @@
       if (note) note.classList.toggle('text-amber-300', Boolean(startDate || endDate));
 
       const params = new URLSearchParams();
+      if (sesiId) params.set('session_id', sesiId);
       if (startDate) params.set('start_date', startDate);
       if (endDate) params.set('end_date', endDate);
       const query = params.toString() ? '?' + params : '';
@@ -1098,11 +1144,9 @@
     }
 
     async function viewSessionSummary(id) {
+      filterSesiSekali = id;
       switchTab('dashboard');
-      const res = await fetch(`/api/v1/report/summary?session_id=${id}`);
-      if (res.ok) {
-        showToast(`Menampilkan analitik sesi #${id}`);
-      }
+      showToast(`Menampilkan analitik sesi #${id}`);
     }
 
     // --- Settings ---

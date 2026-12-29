@@ -37,7 +37,11 @@ COPY alembic.ini .
 # Dashboard dan aset vision. index.html sebelumnya tidak ikut ter-copy,
 # sehingga container hanya menampilkan fallback JSON di "/".
 COPY index.html .
+COPY admin.html .
 COPY sw.js .
+# Halaman memuat /frontend/app.js, ui.js, admin.js, dan styles.css secara
+# langsung; tanpa file ini container menyajikan HTML tanpa JS/CSS.
+COPY frontend/app.js frontend/ui.js frontend/admin.js frontend/styles.css ./frontend/
 COPY frontend/vendor ./frontend/vendor
 COPY --from=frontend-build /build/frontend/dist ./frontend/dist
 

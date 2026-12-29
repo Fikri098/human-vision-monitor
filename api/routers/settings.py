@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session as OrmSession
 
 from app.db.database import get_db
+from ..core import get_user_db
 from app.db.models import SystemSetting
 
 router = APIRouter()
@@ -46,7 +47,18 @@ def update_settings(
     if not user:
         raise HTTPException(status_code=401, detail="Authentication required")
 
+    db_user = get_user_db(user, db)
+    if not getattr(db_user, "is_admin", False):
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+
+    valid_keys = {k.lower() for k in DEFAULT_SYSTEM_SETTINGS.keys()}
     for key, val in payload.items():
+        key_lower = key.lower()
+        if key_lower not in valid_keys:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid setting key: {key}. Valid keys: {list(DEFAULT_SYSTEM_SETTINGS.keys())}",
+            )
         row = db.query(SystemSetting).filter(SystemSetting.setting_key == key).first()
         val_str = str(val)
         if row:

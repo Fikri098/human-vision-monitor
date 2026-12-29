@@ -585,7 +585,7 @@ Format: **FR-XXX** (prioritas: Must/Should/Could). Setiap FR memiliki deskripsi,
 - OI-09: ⏳ **Open** — uji runtime Android (login, kamera, deteksi, upload, alarm, riwayat) menunggu device/emulator.
 - OI-10: ✅ **Resolved** — pin versi Expo dicatat; upgrade dipisah sebagai task rebuild.
 - OI-11: ⏳ **Open** — iOS, admin & PDF di mobile masuk roadmap berikutnya.
-- OI-12: ⏳ **Open (environment)** — pytest kembali dijalankan bila kebijakan Application Control mengizinkan C extension Python.
+- OI-12: ✅ **Resolved** — pytest regresi akhir **82 passed** tercatat di `docs/bukti/16_regresi_final.md`; kendala Application Control tidak lagi menghalang eksekusi regresi terakhir.
 
 ---
 
@@ -603,6 +603,7 @@ Format: **FR-XXX** (prioritas: Must/Should/Could). Setiap FR memiliki deskripsi,
 | 1.1 | 25 Nov 2026 | Fase 0–2: FR-023..026 (Mode Pengemudi & state machine kantuk), FR-052 (PDF + insiden kantuk), FR-062..064 (settings kantuk), FR-090..092 (endpoint drowsiness), entitas `DrowsinessEvent`, NFR-P07/NFR-U05/06, merge Alembic `m9n0o1p2q3r4`, 34 test lulus. Perbaikan inkonsistensi FR-017 & FR-072. |
 | 1.2 | 25 Nov 2026 | Fungsionalisasi login: FR-005a (status + is_admin), FR-093..095 (modal login, refresh 401, halaman admin); `admin.html` + `frontend/admin.js`; rute `GET /admin`; kontrak TS `AuthStatus`; service worker `hvm-static-v4` + perbaikan cleanup cache; 39 test lulus. |
 | 1.3 | 28 Nov 2026 | Android MVP: FR-100..109, CB-09..15, DEP-04..06, NFR-P08/P09, NFR-S11..S13, NFR-U07/U08, NFR-R07, NFR-M05, NFR-PO04/05, NFR-A05; versi Expo dipin; 11 test mobile + typecheck lulus; build 4 ABI terverifikasi; uji runtime perangkat dan iOS/PDF/admin mobile dicatat tertunda. |
+| 1.4 | 1 Des 2026 | Mencatat jalur mekanis R6, paket deploy produksi, prebuild iOS, dan regresi akhir 82 passed (OI-12 ditutup). Status R6, iOS runtime, dan deploy produksi tetap `SIAP — MENUNGGU INPUT`. |
 
 ---
 

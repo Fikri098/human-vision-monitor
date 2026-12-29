@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session as OrmSession
 from app.db.database import get_db
 from app.db.models import Session
 
-from ..core import expire_session_if_needed, get_user_db
+from ..core import _as_utc, expire_session_if_needed, get_user_db
 from ..schemas import (
     CreateSessionPayload,
     ListSessionsResponse,
@@ -22,13 +22,25 @@ from .detections import ws_status
 router = APIRouter()
 
 
+def _iso_utc(nilai: datetime.datetime | None) -> str | None:
+    """Serialisasi waktu DB (naive UTC) dengan penanda UTC eksplisit.
+
+    Tanpa penanda zona, klien JavaScript akan membaca nilai sebagai waktu
+    lokal sehingga jam yang ditampilkan bergeser.
+    """
+    if nilai is None:
+        return None
+    normal = _as_utc(nilai)
+    return normal.isoformat() if normal else None
+
+
 def _session_response(session: Session) -> SessionResponse:
     return SessionResponse(
         id=session.id,
         title=session.title,
         description=session.description,
-        start_time=session.start_time.isoformat() if session.start_time else "",
-        end_time=session.end_time.isoformat() if session.end_time else None,
+        start_time=_iso_utc(session.start_time) or "",
+        end_time=_iso_utc(session.end_time),
         owner_id=session.owner_id,
     )
 
